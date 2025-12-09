@@ -11,7 +11,7 @@ interface RecipeCardProps {
 
 export default function RecipeCard({ recipe }: RecipeCardProps) {
   const imageUrl = recipe.image?.imageUrl ?? `https://picsum.photos/seed/${recipe.id}/400/300`;
-  const imageHint = recipe.image?.imageHint ?? 'food';
+  const imageHint = recipe.image?.imageHint ?? 'food recipe';
 
   return (
     <Card className="group overflow-hidden transition-all duration-300 ease-in-out hover:shadow-lg hover:-translate-y-1 flex flex-col">
