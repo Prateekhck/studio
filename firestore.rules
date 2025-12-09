@@ -47,16 +47,16 @@ service cloud.firestore {
 
     match /recipes/{recipeId} {
       // READ: Anyone can read a published recipe. The owner or an admin can read an unpublished one.
-      allow get: if resource.data.published == true || isOwner(resource.data.authorId) || isAdmin();
+      allow get: if resource.data.published == true || (isSignedIn() && (isOwner(resource.data.authorId) || isAdmin()));
       
-      // LIST: Allow if listing published recipes.
-      allow list: if request.query.where.get('published', false) == true;
+      // LIST: Allow if listing published recipes OR if the user is an admin.
+      allow list: if request.query.where.get('published', false) == true || isAdmin();
 
       // CREATE: Any signed-in user can create a recipe. They become the author.
       allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
 
       // UPDATE & DELETE: Only the owner or an admin can update/delete.
-      allow update, delete: if isOwner(resource.data.authorId) || isAdmin();
+      allow update, delete: if isSignedIn() && (isOwner(resource.data.authorId) || isAdmin());
 
       match /cooksnaps/{cooksnapId} {
         allow get, list: if true;
