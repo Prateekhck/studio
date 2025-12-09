@@ -6,6 +6,7 @@ import { Loader2, LogIn, UserCircle } from 'lucide-react';
 import Link from 'next/link';
 import { seedDatabase } from '@/lib/seed-db';
 import { useToast } from '@/hooks/use-toast';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 
 export default function ProfilePage() {
   const auth = useAuth();
@@ -13,7 +14,9 @@ export default function ProfilePage() {
   const { toast } = useToast();
 
   const handleLogout = () => {
-    auth.signOut();
+    if (auth) {
+      auth.signOut();
+    }
   };
 
   const handleSeed = async () => {
@@ -58,11 +61,24 @@ export default function ProfilePage() {
       </header>
       {user ? (
         <div className="flex flex-col items-center justify-center pt-16 text-center">
-          <UserCircle className="mb-4 h-24 w-24 text-muted-foreground/30" />
-          <h2 className="text-xl font-bold">Welcome!</h2>
-          <p className="mb-4 max-w-xs text-muted-foreground">
-            You are signed in with a temporary anonymous account.
-          </p>
+          <Avatar className="h-24 w-24 mb-4">
+            <AvatarImage src={user.photoURL || undefined} alt={user.displayName || 'User'} />
+            <AvatarFallback>
+              <UserCircle className="h-24 w-24 text-muted-foreground/30" />
+            </AvatarFallback>
+          </Avatar>
+          <h2 className="text-xl font-bold">Welcome, {user.displayName || 'Guest'}!</h2>
+          
+          {user.isAnonymous ? (
+            <p className="mb-4 max-w-xs text-muted-foreground">
+              You are signed in with a temporary anonymous account.
+            </p>
+          ) : (
+             <p className="mb-4 max-w-xs text-muted-foreground">
+              {user.email}
+            </p>
+          )}
+
           <p className="mb-8 max-w-xs text-sm text-muted-foreground">
             User ID: {user.uid}
           </p>
