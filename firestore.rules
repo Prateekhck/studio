@@ -4,13 +4,12 @@
  *
  * Data Structure: The database uses three top-level collections:
  * - /authors/{authorId}: Stores author profiles, with access restricted to the author themselves.
- * - /recipes/{recipeId}: Stores all recipes. These are publicly readable.
+ * - /recipes/{recipeId}: Stores all recipes. These are publicly readable if published.
  * - /categories/{categoryId}: Stores recipe categories, which are public and read-only.
  *
  * Key Security Decisions:
  * - Author profiles (/authors) are private. An author can only read and write their own profile document. Listing all authors is disallowed to protect user privacy.
- * - Recipes (/recipes) are public to read but can only be created, updated, or deleted by the author referenced in the recipe's `authorId` field.
- *   The `published` field can only be changed by the author, but other fields remain locked after creation to maintain data integrity.
+ * - Recipes (/recipes) are public to read but only if `published == true`. They can only be created, updated, or deleted by the author referenced in the recipe's `authorId` field.
  *   The `likeCount` field can only be incremented by an authenticated user.
  * - Cooksnaps (/recipes/{recipeId}/cooksnaps) are public to read but can only be created by an authenticated user. Updates and deletes are disallowed for simplicity.
  * - Categories (/categories) are treated as global, read-only data. Writes are disallowed as this would typically be an admin-only function, which is not defined.
@@ -18,10 +17,6 @@
  * Denormalization for Authorization:
  * Each document in the `/recipes` collection contains an `authorId` field. This denormalization is critical for security and performance,
  * as it allows rules to verify ownership directly from the document being accessed without needing slow and costly `get()` calls to other documents.
- *
- * Structural Segregation:
- * The data model uses separate top-level collections for authors, recipes, and categories. This clean separation simplifies rule logic
- * and aligns with Firestore's collection-based query model, ensuring that security rules are easy to reason about and maintain.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -69,15 +64,11 @@ service cloud.firestore {
     /**
      * @description Rules for the authors collection. An author profile can only be created, read, and modified by the author themselves.
      * @path /authors/{authorId}
-     * @allow (create) An authenticated user creating their own author profile. `request.auth.uid == authorId`.
-     * @deny (get) A user trying to read another user's author profile. `request.auth.uid != authorId`.
-     * @principle Restricts access to a user's own data tree and enforces self-creation of a user's root document.
      */
     match /authors/{authorId} {
       allow get: if isOwner(authorId);
-      allow list: if false;
+      allow list: if false; // Disallow listing all authors for privacy
       allow create: if isOwner(authorId);
-      // Allow update on own doc, ensuring ID is not changed.
       allow update: if isExistingOwner(authorId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(authorId);
     }
@@ -88,33 +79,31 @@ service cloud.firestore {
      */
     match /recipes/{recipeId} {
       /**
-       * @description Rules for the recipes document. Recipes are public to read for all users, but can only be written by their designated author.
+       * @description Rules for the recipes document. Recipes are public to read for all users if published, but can only be written by their author.
        * @path /recipes/{recipeId}
-       * @allow (get) Any user, authenticated or not, reading a recipe. `request.auth` can be null.
-       * @allow (list) Any user can list recipes as long as they are querying for published recipes, their own recipes, or specific recipe IDs.
-       * @allow (update) The author can update their recipe, or any user can 'like' it.
-       * @deny (update) A user attempting to modify a recipe they did not create. `request.auth.uid != resource.data.authorId`.
-       * @principle Enforces document ownership for writes while allowing public read access. Validates relational integrity on create and update.
        */
+      // A recipe can be read if it's published, OR if the reader is the author.
       allow get: if resource.data.published == true || (resource.data.authorId != null && isOwner(resource.data.authorId));
-      // Allow various types of list queries:
-      // 1. Listing public, published recipes (allows ordering for popularity)
-      // 2. Listing recipes by the author for the admin panel
-      // 3. Listing specific recipes by ID for the 'saved' page
-      allow list: if (request.query.where.get("published", false) == true) || 
-                     (isSignedIn() && request.query.where.get("authorId", "") == request.auth.uid) ||
-                     (request.query.where.get(field_path("__name__"), []) is list);
+      
+      // Allow list queries under specific, secure conditions.
+      // This is the most critical rule for fixing the permission errors.
+      allow list: if 
+                  // 1. Allow querying public, published recipes. This supports sorting.
+                  request.query.get('published', false) == true ||
+                  // 2. Allow an author to query for their own recipes (for the admin panel).
+                  (isSignedIn() && request.query.get('authorId', '') == request.auth.uid) ||
+                  // 3. Allow querying for a specific list of recipe IDs (for the saved/liked page).
+                  (request.query.keys()
+                    .hasAny(['__name__']) && request.query.get('__name__', []) is list);
 
       allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update: if (isOwner(resource.data.authorId)) || (isSignedIn() && isLiking());
+      // An update is allowed if the user is the owner OR if they are just liking the recipe.
+      allow update: if isOwner(resource.data.authorId) || (isSignedIn() && isLiking());
       allow delete: if isOwner(resource.data.authorId);
 
       /**
        * @description Rules for the cooksnaps subcollection. Cooksnaps are public to read, can be created by any authenticated user.
        * @path /recipes/{recipeId}/cooksnaps/{cooksnapId}
-       * @allow (list) Any user can view cooksnaps for a recipe.
-       * @allow (create) Any authenticated user can add a cooksnap.
-       * @deny (update, delete) To keep the app simple, updating/deleting cooksnaps is disallowed.
        */
       match /cooksnaps/{cooksnapId} {
         allow get: if true;
@@ -126,16 +115,13 @@ service cloud.firestore {
     }
 
     /**
-     * @description Rules for the categories collection. Categories are public, read-only data used for filtering recipes.
+     * @description Rules for the categories collection. Categories are public, read-only data.
      * @path /categories/{categoryId}
-     * @allow (list) Any user, authenticated or not, listing all available categories.
-     * @deny (create) Any user attempting to create a new category. This is reserved for administrative action.
-     * @principle Secures global lookup data by making it read-only for clients.
      */
     match /categories/{categoryId} {
       allow get: if true;
       allow list: if true;
-      // Writes are disallowed. In a production app, this would be restricted to an admin role.
+      // Writes are disallowed. In a real app, this would be restricted to an admin role.
       allow create: if false;
       allow update: if false;
       allow delete: if false;
