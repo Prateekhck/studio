@@ -14,7 +14,7 @@ export default function Home() {
   );
   const { data: recipesData, isLoading } = useCollection<Omit<Recipe, 'image'>>(recipesQuery);
 
-  const recipes = recipesData?.map(attachRecipeImage);
+  const recipes = recipesData ? recipesData.map(attachRecipeImage) : [];
 
   return (
     <div className="p-4">
@@ -31,7 +31,7 @@ export default function Home() {
               <Skeleton className="h-8 w-full" />
             </div>
           ))}
-        {recipes?.map((recipe: Recipe) => (
+        {!isLoading && recipes.map((recipe: Recipe) => (
           <RecipeCard key={recipe.id} recipe={recipe} />
         ))}
       </div>
