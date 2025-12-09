@@ -75,6 +75,7 @@ export default function CreateRecipePage() {
       is_veg: true, // Defaulting to veg for now
       image_id: 'masala-chai', // Defaulting to a placeholder image
       authorId: user.uid,
+      published: true, // Default to published
     };
 
     try {
@@ -180,3 +181,5 @@ export default function CreateRecipePage() {
     </div>
   );
 }
+
+    

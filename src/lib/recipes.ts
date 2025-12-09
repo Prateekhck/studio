@@ -10,6 +10,7 @@ export interface Recipe {
   ingredients: string[];
   steps: string[];
   is_veg: boolean;
+  published: boolean;
   authorId?: string;
   image?: ImagePlaceholder;
 }
@@ -49,3 +50,5 @@ export function attachRecipeImage(recipe: Omit<Recipe, 'image'>): Recipe {
     image: findImage(recipe.image_id),
   };
 }
+
+    

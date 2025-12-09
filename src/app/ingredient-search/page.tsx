@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react';
 import { attachRecipeImage, type Recipe } from '@/lib/recipes';
 import RecipeCard from '@/components/recipe-card';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -14,7 +14,7 @@ export default function IngredientSearchPage() {
   const [selectedIngredients, setSelectedIngredients] = useState<string[]>([]);
   const firestore = useFirestore();
   const recipesQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'recipes') : null),
+    () => (firestore ? query(collection(firestore, 'recipes'), where('published', '==', true)) : null),
     [firestore]
   );
   const { data: recipesData, isLoading } = useCollection<Omit<Recipe, 'image'>>(recipesQuery);
@@ -142,3 +142,5 @@ export default function IngredientSearchPage() {
     </div>
   );
 }
+
+    

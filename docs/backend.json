@@ -40,6 +40,10 @@
           "type": "boolean",
           "description": "Indicates whether the recipe is vegetarian."
         },
+        "published": {
+          "type": "boolean",
+          "description": "Controls whether the recipe is visible to the public. Defaults to true."
+        },
         "authorId": {
           "type": "string",
           "description": "Reference to the Author of the recipe. (Relationship: Author 1:N Recipe)"
@@ -59,7 +63,8 @@
         "image_id",
         "ingredients",
         "steps",
-        "is_veg"
+        "is_veg",
+        "published"
       ]
     },
     "Author": {

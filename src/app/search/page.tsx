@@ -6,14 +6,14 @@ import { attachRecipeImage, type Recipe } from '@/lib/recipes';
 import RecipeCard from '@/components/recipe-card';
 import { Input } from '@/components/ui/input';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function SearchPage() {
-  const [query, setQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const firestore = useFirestore();
   const recipesQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'recipes') : null),
+    () => (firestore ? query(collection(firestore, 'recipes'), where('published', '==', true)) : null),
     [firestore]
   );
   const { data: recipesData, isLoading } = useCollection<Omit<Recipe, 'image'>>(recipesQuery);
@@ -23,16 +23,16 @@ export default function SearchPage() {
   }, [recipesData]);
 
   const filteredRecipes = useMemo(() => {
-    if (!query) {
+    if (!searchQuery) {
       return recipes;
     }
-    const lowerCaseQuery = query.toLowerCase();
+    const lowerCaseQuery = searchQuery.toLowerCase();
     return recipes.filter(
       (recipe) =>
         recipe.title.toLowerCase().includes(lowerCaseQuery) ||
         recipe.title_hindi.toLowerCase().includes(lowerCaseQuery)
     );
-  }, [query, recipes]);
+  }, [searchQuery, recipes]);
 
   return (
     <div className="p-4">
@@ -48,8 +48,8 @@ export default function SearchPage() {
           type="search"
           placeholder="Search for 'Aloo' or 'Paneer'..."
           className="w-full pl-10 text-base"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
         />
       </div>
 
@@ -83,3 +83,5 @@ export default function SearchPage() {
     </div>
   );
 }
+
+    
