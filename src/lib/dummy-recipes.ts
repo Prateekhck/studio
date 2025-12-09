@@ -28,7 +28,6 @@ export const DUMMY_RECIPES = [
       'Stir in fresh cream and cook for another minute. Serve hot.',
     ],
     is_veg: true,
-    published: true,
   },
   {
     id: 'aloo-gobi',
@@ -55,7 +54,6 @@ export const DUMMY_RECIPES = [
       'Garnish with fresh coriander and serve hot.',
     ],
     is_veg: true,
-    published: true,
   },
   {
     id: 'masala-chai',
@@ -79,7 +77,6 @@ export const DUMMY_RECIPES = [
       'Strain the tea into cups and serve hot.',
     ],
     is_veg: true,
-    published: true,
   },
   {
     id: 'dal-makhani',
@@ -105,7 +102,6 @@ export const DUMMY_RECIPES = [
       'Stir in cream and serve hot.',
     ],
     is_veg: true,
-    published: true,
   },
   {
     id: 'chole-bhature',
@@ -128,7 +124,6 @@ export const DUMMY_RECIPES = [
       'Serve hot Chole with fluffy Bhature.',
     ],
     is_veg: true,
-    published: true,
   },
   {
     id: 'chicken-biryani',
@@ -153,6 +148,5 @@ export const DUMMY_RECIPES = [
       'Let it rest for 10 minutes before opening. Fluff the rice and serve hot.',
     ],
     is_veg: false,
-    published: true,
   },
 ];

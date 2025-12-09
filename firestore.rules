@@ -70,11 +70,7 @@ service cloud.firestore {
       allow get: if true;
       allow list: if true;
       allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      
-      // An update is allowed if the user is the owner, and they are only changing the likeCount
-      allow update: if isOwner(resource.data.authorId) || 
-                    (isSignedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount']));
-      
+      allow update: if isOwner(resource.data.authorId);
       allow delete: if isOwner(resource.data.authorId);
 
       /**

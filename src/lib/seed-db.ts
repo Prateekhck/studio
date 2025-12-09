@@ -14,11 +14,9 @@ export async function seedDatabase(authorId: string) {
   const recipesCollection = collection(firestore, 'recipes');
 
   const promises = DUMMY_RECIPES.map((recipe) => {
-    // Remove the 'published' field from the dummy recipe before seeding
-    const { published, ...recipeData } = recipe;
     const recipeRef = doc(recipesCollection, recipe.id);
     const dataToSet = {
-      ...recipeData,
+      ...recipe,
       authorId: authorId,
     };
     return setDoc(recipeRef, dataToSet);
