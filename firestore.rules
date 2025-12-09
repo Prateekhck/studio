@@ -10,7 +10,6 @@
  * Key Security Decisions:
  * - Author profiles (/authors) are private. An author can only read and write their own profile document. Listing all authors is disallowed to protect user privacy.
  * - Recipes (/recipes) are public to read but only if `published == true`. They can only be created, updated, or deleted by the author referenced in the recipe's `authorId` field.
- *   The `likeCount` field can only be incremented by an authenticated user.
  * - Cooksnaps (/recipes/{recipeId}/cooksnaps) are public to read but can only be created by an authenticated user. Updates and deletes are disallowed for simplicity.
  * - Categories (/categories) are treated as global, read-only data. Writes are disallowed as this would typically be an admin-only function, which is not defined.
  *
@@ -45,19 +44,6 @@ service cloud.firestore {
      */
     function isExistingOwner(userId) {
       return isOwner(userId) && resource != null;
-    }
-    
-    /**
-     * Checks if only the likeCount is being incremented by 1.
-     */
-    function isLiking() {
-      let incoming = request.resource.data;
-      let existing = resource.data;
-      // Ensure only likeCount is being changed
-      let otherFieldsUnchanged = incoming.diff(existing).affectedKeys().hasOnly(['likeCount']);
-      // Ensure it's an increment of 1
-      let isIncrementing = incoming.likeCount == existing.likeCount + 1;
-      return otherFieldsUnchanged && isIncrementing;
     }
 
 
@@ -97,8 +83,8 @@ service cloud.firestore {
                     .hasAny(['__name__']) && request.query.get('__name__', []) is list);
 
       allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      // An update is allowed if the user is the owner OR if they are just liking the recipe.
-      allow update: if isOwner(resource.data.authorId) || (isSignedIn() && isLiking());
+      // An update is allowed if the user is the owner
+      allow update: if isOwner(resource.data.authorId);
       allow delete: if isOwner(resource.data.authorId);
 
       /**

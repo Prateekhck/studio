@@ -54,10 +54,6 @@
           "items": {
             "type": "string"
           }
-        },
-        "likeCount": {
-          "type": "number",
-          "description": "The number of times the recipe has been liked."
         }
       },
       "required": [

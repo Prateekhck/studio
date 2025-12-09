@@ -29,7 +29,6 @@ export const DUMMY_RECIPES = [
     ],
     is_veg: true,
     published: true,
-    likeCount: 15,
   },
   {
     id: 'aloo-gobi',
@@ -57,7 +56,6 @@ export const DUMMY_RECIPES = [
     ],
     is_veg: true,
     published: true,
-    likeCount: 8,
   },
   {
     id: 'masala-chai',
@@ -82,7 +80,6 @@ export const DUMMY_RECIPES = [
     ],
     is_veg: true,
     published: true,
-    likeCount: 25,
   },
   {
     id: 'dal-makhani',
@@ -109,7 +106,6 @@ export const DUMMY_RECIPES = [
     ],
     is_veg: true,
     published: true,
-    likeCount: 18,
   },
   {
     id: 'chole-bhature',
@@ -133,7 +129,6 @@ export const DUMMY_RECIPES = [
     ],
     is_veg: true,
     published: true,
-    likeCount: 22,
   },
   {
     id: 'chicken-biryani',
@@ -159,6 +154,5 @@ export const DUMMY_RECIPES = [
     ],
     is_veg: false,
     published: true,
-    likeCount: 30,
   },
 ];
