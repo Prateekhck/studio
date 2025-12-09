@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Home, User, Bookmark, Search, PlusSquare } from 'lucide-react';
+import { Home, User, Bookmark, Search, PlusSquare, ChefHat } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import {
   Tooltip,
@@ -17,6 +17,14 @@ const navItems = [
     { href: '/create', label: 'Create', icon: PlusSquare },
     { href: '/saved', label: 'Saved', icon: Bookmark },
   ];
+
+const mobileNavItems = [
+    { href: '/', label: 'Home', icon: Home },
+    { href: '/search', label: 'Search', icon: Search },
+    { href: '/create', label: 'Create', icon: PlusSquare },
+    { href: '/saved', label: 'Saved', icon: Bookmark },
+    { href: '/profile', label: 'Profile', icon: User },
+];
 
 export default function Sidebar() {
   const pathname = usePathname();
@@ -34,7 +42,7 @@ export default function Sidebar() {
               <span className="sr-only">RasoiBook</span>
             </Link>
             {navItems.map((item) => {
-              const isActive = pathname === item.href;
+              const isActive = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
               return (
                 <Tooltip key={item.label}>
                   <TooltipTrigger asChild>
@@ -73,10 +81,9 @@ export default function Sidebar() {
           </nav>
         </TooltipProvider>
       </aside>
-      {/* BottomNav is now part of the sidebar component */}
       <nav className="fixed bottom-0 left-0 z-50 w-full border-t bg-background sm:hidden">
         <div className="grid h-16 grid-cols-5">
-          {navItems.concat([{ href: '/profile', label: 'Profile', icon: User }]).map((item) => {
+          {mobileNavItems.map((item) => {
             const isActive =
               item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
             return (
@@ -122,4 +129,3 @@ function ChefHatIcon(props: React.SVGProps<SVGSVGElement>) {
       </svg>
     )
   }
-  
