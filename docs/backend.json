@@ -1,0 +1,171 @@
+{
+  "entities": {
+    "Recipe": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Recipe",
+      "type": "object",
+      "description": "Represents a recipe with its details.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the recipe."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the recipe in English."
+        },
+        "titleHindi": {
+          "type": "string",
+          "description": "Title of the recipe in Hindi."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL of the image for the recipe.",
+          "format": "uri"
+        },
+        "ingredients": {
+          "type": "array",
+          "description": "List of ingredients required for the recipe.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "steps": {
+          "type": "array",
+          "description": "List of steps to prepare the recipe.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "isVeg": {
+          "type": "boolean",
+          "description": "Indicates whether the recipe is vegetarian."
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Reference to the Author of the recipe. (Relationship: Author 1:N Recipe)"
+        },
+        "categoryIds": {
+          "type": "array",
+          "description": "References to Categories. (Relationship: Category N:N Recipe)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "titleHindi",
+        "imageUrl",
+        "ingredients",
+        "steps",
+        "isVeg",
+        "authorId"
+      ]
+    },
+    "Author": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Author",
+      "type": "object",
+      "description": "Represents the author of a recipe.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the author."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the author."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short biography of the author."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "Category": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Category",
+      "type": "object",
+      "description": "Represents a category for recipes (e.g., Dessert, Main Course).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the category."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the category."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/authors/{authorId}",
+        "definition": {
+          "entityName": "Author",
+          "schema": {
+            "$ref": "#/backend/entities/Author"
+          },
+          "description": "Stores author information.  Allows individual authors to manage their profiles.",
+          "params": [
+            {
+              "name": "authorId",
+              "description": "The unique identifier of the author."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/recipes/{recipeId}",
+        "definition": {
+          "entityName": "Recipe",
+          "schema": {
+            "$ref": "#/backend/entities/Recipe"
+          },
+          "description": "Stores recipe information, including title, ingredients, and steps. Includes the authorId to associate the recipe with its author.",
+          "params": [
+            {
+              "name": "recipeId",
+              "description": "The unique identifier of the recipe."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/categories/{categoryId}",
+        "definition": {
+          "entityName": "Category",
+          "schema": {
+            "$ref": "#/backend/entities/Category"
+          },
+          "description": "Stores recipe category information (e.g., Dessert, Main Course).",
+          "params": [
+            {
+              "name": "categoryId",
+              "description": "The unique identifier of the category."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to store recipes, authors, and categories. It prioritizes simplicity and security by leveraging path-based ownership for authors and segregating data into distinct collections. This design aims to facilitate secure and efficient data access for the RasoiBook application.\n\n*   **/authors/{authorId}**: Stores author information. Path-based ownership ensures that only the author or an admin can modify their profile. \n*   **/recipes/{recipeId}**: Stores recipe information. The `authorId` field within each recipe links it to the author. To improve query performance and enable efficient listing of recipes by a specific author, we might consider a subcollection approach, such as `/authors/{authorId}/recipes/{recipeId}`.  However, for the core MVP requirements, a top-level `recipes` collection with the `authorId` field is sufficient. The `categoryIds` array facilitates filtering recipes by category.\n*   **/categories/{categoryId}**: Stores category information.  \n\n**Authorization Independence:** This design achieves Authorization Independence because the security rules can rely solely on the `request.auth.uid` and the `authorId` field in the `recipes` collection.  No `get()` calls are needed to verify ownership or access rights.\n\n**QAPs (Rules are not Filters):** The structure supports secure `list` operations. Listing all recipes is a simple query on the `/recipes` collection. Filtering recipes by author requires a query on `/recipes` where `authorId == request.auth.uid`. To handle more complex queries and optimize listing, consider using Algolia or similar search solutions.\n\n**Further Considerations (Beyond MVP):**\n\n*   **Comments/Reviews:** If we add commenting functionality, create a subcollection `/recipes/{recipeId}/comments/{commentId}`. Each comment would contain the `userId` of the commenter, ensuring ownership is explicit.\n*   **User Profiles:** Create a `/users/{userId}` collection to store user-specific data if required for future features like personalized recommendations or user-created content."
+  }
+}

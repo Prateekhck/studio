@@ -1,0 +1,98 @@
+/**
+ * Core Philosophy: This ruleset enforces a user-ownership model. Authors have full control over their own profile and the recipes they create.
+ * Public data, such as the list of all recipes and categories, is readable by anyone, including unauthenticated users, to support browsing.
+ *
+ * Data Structure: The database uses three top-level collections:
+ * - /authors/{authorId}: Stores author profiles, with access restricted to the author themselves.
+ * - /recipes/{recipeId}: Stores all recipes. These are publicly readable.
+ * - /categories/{categoryId}: Stores recipe categories, which are public and read-only.
+ *
+ * Key Security Decisions:
+ * - Author profiles (/authors) are private. An author can only read and write their own profile document. Listing all authors is disallowed to protect user privacy.
+ * - Recipes (/recipes) are public to read but can only be created, updated, or deleted by the author referenced in the recipe's `authorId` field.
+ * - Categories (/categories) are treated as global, read-only data. Writes are disallowed as this would typically be an admin-only function, which is not defined.
+ *
+ * Denormalization for Authorization:
+ * Each document in the `/recipes` collection contains an `authorId` field. This denormalization is critical for security and performance,
+ * as it allows rules to verify ownership directly from the document being accessed without needing slow and costly `get()` calls to other documents.
+ *
+ * Structural Segregation:
+ * The data model uses separate top-level collections for authors, recipes, and categories. This clean separation simplifies rule logic
+ * and aligns with Firestore's collection-based query model, ensuring that security rules are easy to reason about and maintain.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions to improve readability and code reuse.
+
+    /**
+     * Checks if a user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently signed-in user's UID matches the provided userId.
+     * This is the primary function for verifying document ownership.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Checks for ownership on an existing document. Used for update and delete
+     * operations to ensure the document exists before allowing the operation.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Rules for the authors collection. An author profile can only be created, read, and modified by the author themselves.
+     * @path /authors/{authorId}
+     * @allow (create) An authenticated user creating their own author profile. `request.auth.uid == authorId`.
+     * @deny (get) A user trying to read another user's author profile. `request.auth.uid != authorId`.
+     * @principle Restricts access to a user's own data tree and enforces self-creation of a user's root document.
+     */
+    match /authors/{authorId} {
+      allow get: if isOwner(authorId);
+      allow list: if false;
+      allow create: if isOwner(authorId) && request.resource.data.id == authorId;
+      allow update: if isExistingOwner(authorId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(authorId);
+    }
+
+    /**
+     * @description Rules for the recipes collection. Recipes are public to read for all users, but can only be written by their designated author.
+     * @path /recipes/{recipeId}
+     * @allow (get) Any user, authenticated or not, reading a recipe. `request.auth` can be null.
+     * @deny (update) A user attempting to modify a recipe they did not create. `request.auth.uid != resource.data.authorId`.
+     * @principle Enforces document ownership for writes while allowing public read access. Validates relational integrity on create and update.
+     */
+    match /recipes/{recipeId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.authorId) && request.resource.data.authorId == resource.data.authorId;
+      allow delete: if isExistingOwner(resource.data.authorId);
+    }
+
+    /**
+     * @description Rules for the categories collection. Categories are public, read-only data used for filtering recipes.
+     * @path /categories/{categoryId}
+     * @allow (list) Any user, authenticated or not, listing all available categories.
+     * @deny (create) Any user attempting to create a new category. This is reserved for administrative action.
+     * @principle Secures global lookup data by making it read-only for clients.
+     */
+    match /categories/{categoryId} {
+      allow get: if true;
+      allow list: if true;
+      // Writes are disallowed. In a production app, this would be restricted to an admin role.
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
