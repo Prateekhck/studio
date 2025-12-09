@@ -97,7 +97,8 @@ service cloud.firestore {
        * @principle Enforces document ownership for writes while allowing public read access. Validates relational integrity on create and update.
        */
       allow get: if resource.data.published == true || (resource.data.authorId != null && isOwner(resource.data.authorId));
-      allow list: if request.query.where.get('published', false) == true;
+      // Allow listing if querying for published recipes. Also allows ordering by likeCount.
+      allow list: if request.query.where.get("published", false) == true && (request.query.orderBy.size() == 0 || request.query.orderBy.likeCount == "desc");
       allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
       allow update: if (isOwner(resource.data.authorId)) || (isSignedIn() && isLiking());
       allow delete: if isOwner(resource.data.authorId);
