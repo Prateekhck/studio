@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import VegIndicator from '@/components/veg-indicator';
-import { ChefHat, Bookmark, BookmarkCheck, X } from 'lucide-react';
+import { ChefHat, Bookmark, BookmarkCheck, X, Loader2 } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -21,6 +21,11 @@ export default function RecipeDetailPage() {
   const { toast } = useToast();
   const params = useParams();
   const id = typeof params.id === 'string' ? params.id : '';
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const firestore = useFirestore();
   const recipeRef = useMemoFirebase(
@@ -38,7 +43,7 @@ export default function RecipeDetailPage() {
     }
   }, [recipe, savedRecipes]);
 
-  if (isLoading) {
+  if (!isClient || isLoading) {
     return (
         <div className="p-4 space-y-4">
             <Skeleton className="h-60 w-full" />
