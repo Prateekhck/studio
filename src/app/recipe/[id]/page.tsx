@@ -3,13 +3,16 @@
 import { useState, useEffect } from 'react';
 import { notFound, useParams } from 'next/navigation';
 import Image from 'next/image';
-import { getRecipeById, type Recipe } from '@/lib/recipes';
+import { attachRecipeImage, type Recipe } from '@/lib/recipes';
 import useLocalStorage from '@/hooks/use-local-storage';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import VegIndicator from '@/components/veg-indicator';
-import { ChefHat, Bookmark, BookmarkCheck, X } from 'lucide-react';
+import { ChefHat, Bookmark, BookmarkCheck, X, Loader2 } from 'lucide-react';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function RecipeDetailPage() {
   const [isCookMode, setCookMode] = useState(false);
@@ -19,7 +22,14 @@ export default function RecipeDetailPage() {
   const params = useParams();
   const id = typeof params.id === 'string' ? params.id : '';
 
-  const recipe = getRecipeById(id);
+  const firestore = useFirestore();
+  const recipeRef = useMemoFirebase(
+    () => (firestore && id ? doc(firestore, 'recipes', id) : null),
+    [firestore, id]
+  );
+  const { data: recipeData, isLoading } = useDoc<Omit<Recipe, 'image'>>(recipeRef);
+
+  const recipe = recipeData ? attachRecipeImage(recipeData) : null;
 
   useEffect(() => {
     if (recipe) {
@@ -28,9 +38,27 @@ export default function RecipeDetailPage() {
     }
   }, [recipe, savedRecipes]);
 
+  if (isLoading) {
+    return (
+        <div className="p-4 space-y-4">
+            <Skeleton className="h-60 w-full" />
+            <div className="grid grid-cols-2 gap-4">
+                <Skeleton className="h-11 w-full" />
+                <Skeleton className="h-11 w-full" />
+            </div>
+            <Skeleton className="h-8 w-1/2" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-8 w-1/2" />
+            <Skeleton className="h-48 w-full" />
+      </div>
+    );
+  }
+
   if (!recipe) {
+    // This will be true if isLoading is false and recipe is still null
     notFound();
   }
+
 
   const handleSaveToggle = () => {
     if (isSaved) {

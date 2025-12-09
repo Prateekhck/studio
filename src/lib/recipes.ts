@@ -12,7 +12,7 @@ export interface Recipe {
 }
 
 // This file now primarily defines the Recipe type and a helper function.
-// The actual data is in recipes-data.ts and will be moved to Firestore.
+// The actual data is now in Firestore.
 
 /**
  * Attaches the placeholder image object to a recipe object.
@@ -25,16 +25,3 @@ export function attachRecipeImage(recipe: Omit<Recipe, 'image'>): Recipe {
     image: findImage(recipe.image_id),
   };
 }
-
-/**
- * Finds a recipe from a list and attaches its image.
- * @param recipes The list of recipes to search through.
- * @param id The ID of the recipe to find.
- * @returns The found recipe with its image, or undefined.
- */
-export const getRecipeById = (recipes: Recipe[], id: string): Recipe | undefined => {
-  const recipe = recipes.find((recipe) => recipe.id === id);
-  if (!recipe) return undefined;
-  // The image should already be attached if coming from Firestore hook
-  return recipe;
-};
