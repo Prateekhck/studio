@@ -116,8 +116,8 @@ service cloud.firestore {
       allow get: if true;
       allow list: if true; // Note: Queries must filter by `published == true` on the client.
       allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update: if isExistingOwner(resource.data.authorId) && isTogglingPublishedFlag();
-      allow delete: if isExistingOwner(resource.data.authorId);
+      allow update: if isOwner(resource.data.authorId);
+      allow delete: if isOwner(resource.data.authorId);
 
       /**
        * @description Rules for the cooksnaps subcollection. Cooksnaps are public to read, can be created by any authenticated user.

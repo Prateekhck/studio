@@ -27,7 +27,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 const cooksnapSchema = z.object({
   comment: z.string().max(280, 'Comment must be 280 characters or less.').optional(),
   image: z
-    .instanceof(FileList)
+    .any()
     .refine((files) => files?.length === 1, 'An image is required.'),
 });
 
@@ -120,7 +120,10 @@ export default function CooksnapDialog({
 
         // 2. Add Cooksnap document to Firestore
         const cooksnapsCollection = collection(firestore, `recipes/${recipeId}/cooksnaps`);
+        const newCooksnapRef = doc(cooksnapsCollection);
+        
         await addDoc(cooksnapsCollection, {
+            id: newCooksnapRef.id,
             recipeId,
             imageUrl,
             userId: user.uid,

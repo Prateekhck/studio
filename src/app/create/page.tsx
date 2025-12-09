@@ -6,7 +6,7 @@ import { useForm, useFieldArray, SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth, useFirestore, useUser } from '@/firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { collection, doc, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -63,7 +63,11 @@ export default function CreateRecipePage() {
 
     setIsSubmitting(true);
     
+    const recipesCollection = collection(firestore, 'recipes');
+    const newRecipeRef = doc(recipesCollection);
+
     const newRecipe = {
+      id: newRecipeRef.id,
       title: data.title,
       title_hindi: data.title_hindi,
       ingredients: data.ingredients.map(i => i.value),
@@ -75,12 +79,12 @@ export default function CreateRecipePage() {
     };
 
     try {
-      const docRef = await addDoc(collection(firestore, 'recipes'), newRecipe);
+      await setDoc(newRecipeRef, newRecipe);
       toast({
         title: 'Recipe Created!',
         description: `${newRecipe.title} has been added.`,
       });
-      router.push(`/recipe/${docRef.id}`);
+      router.push(`/recipe/${newRecipe.id}`);
     } catch (e: any) {
       toast({
         variant: 'destructive',

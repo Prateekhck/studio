@@ -2,7 +2,7 @@
 
 import { initializeFirebase } from '@/firebase';
 import { DUMMY_RECIPES } from './dummy-recipes';
-import { addDoc, collection } from 'firebase/firestore';
+import { doc, setDoc, collection } from 'firebase/firestore';
 
 // This is a one-time use utility for development to seed the database.
 export async function seedDatabase(authorId: string) {
@@ -13,16 +13,13 @@ export async function seedDatabase(authorId: string) {
 
   const recipesCollection = collection(firestore, 'recipes');
 
-  // Clear existing recipes before seeding? Optional.
-  // const existing = await getDocs(recipesCollection);
-  // await Promise.all(existing.docs.map(doc => deleteDoc(doc.ref)));
-
   const promises = DUMMY_RECIPES.map((recipe) => {
+    const recipeRef = doc(recipesCollection, recipe.id);
     const recipeData = {
       ...recipe,
       authorId: authorId,
     };
-    return addDoc(recipesCollection, recipeData);
+    return setDoc(recipeRef, recipeData);
   });
 
   await Promise.all(promises);
