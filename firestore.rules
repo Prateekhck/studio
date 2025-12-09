@@ -114,7 +114,8 @@ service cloud.firestore {
       allow get: if true;
       allow list: if true; // Note: Queries must filter by `published == true` on the client.
       allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update: if isExistingOwner(resource.data.authorId) && isTogglingPublishedFlag(request.resource.data, resource.data);
+      // Allow an owner to update their own recipe (for seeding) OR to just toggle the published flag.
+      allow update: if isExistingOwner(resource.data.authorId) && (isTogglingPublishedFlag(request.resource.data, resource.data) || request.resource.data.authorId == request.auth.uid);
       allow delete: if isExistingOwner(resource.data.authorId);
 
       /**
@@ -150,5 +151,3 @@ service cloud.firestore {
     }
   }
 }
-
-    
