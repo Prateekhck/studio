@@ -33,7 +33,6 @@ export default function CreateRecipePage() {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [activeDictationField, setActiveDictationField] = useState<string | null>(null);
-  const [fieldBaseText, setFieldBaseText] = useState('');
 
   const {
     isListening,
@@ -53,26 +52,27 @@ export default function CreateRecipePage() {
   });
 
   useEffect(() => {
-    if (activeDictationField) {
-      if (isListening) {
-        // While listening, show the live transcript appended to the base text
-        const newText = fieldBaseText ? `${fieldBaseText} ${transcript}`.trim() : transcript;
+    // This effect runs when listening has stopped AND there is a final transcript.
+    if (!isListening && transcript && activeDictationField) {
+        // Get the value that was in the field before we started listening
+        const baseText = getValues(activeDictationField as keyof RecipeFormValues);
+        // Append the new transcript to the old value
+        const newText = baseText ? `${baseText} ${transcript}`.trim() : transcript;
         setValue(activeDictationField as any, newText, { shouldValidate: true });
-      } else {
-        // When listening stops, reset the active field
+        
+        // Reset the active field after updating the value.
         setActiveDictationField(null);
-        setFieldBaseText('');
-      }
     }
-  }, [transcript, isListening, activeDictationField, setValue, fieldBaseText]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [transcript, isListening]);
 
 
   const handleMicClick = (fieldName: string) => {
     if (isListening) {
       stopListening();
+      // After stopping, the useEffect will handle the update.
     } else {
-      const currentVal = getValues(fieldName as keyof RecipeFormValues) as string;
-      setFieldBaseText(currentVal);
+      // Set the active field and start listening.
       setActiveDictationField(fieldName);
       startListening();
     }
@@ -112,7 +112,8 @@ export default function CreateRecipePage() {
       is_veg: true, 
       image_id: 'masala-chai',
       authorId: user.uid,
-      published: true, 
+      // The 'published' field is no longer needed after the revert.
+      // published: true, 
     };
 
     try {
