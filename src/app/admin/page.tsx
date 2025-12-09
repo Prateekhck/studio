@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, where, doc } from 'firebase/firestore';
 import { Loader2, LogIn, ShieldCheck, FileWarning } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { useToast } from '@/hooks/use-toast';
 import type { Recipe } from '@/lib/recipes';
 import Link from 'next/link';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 function RecipeRow({ recipe, onToggle }: { recipe: Recipe; onToggle: (id: string, published: boolean) => void }) {
   const [isChecked, setIsChecked] = useState(recipe.published);
@@ -52,23 +53,18 @@ export default function AdminPage() {
   );
   const { data: recipes, isLoading: areRecipesLoading } = useCollection<Recipe>(userRecipesQuery);
 
-  const handleTogglePublished = async (recipeId: string, published: boolean) => {
+  const handleTogglePublished = (recipeId: string, published: boolean) => {
     if (!firestore) return;
-    try {
-      const recipeRef = doc(firestore, 'recipes', recipeId);
-      await updateDoc(recipeRef, { published: published });
-      toast({
-        title: 'Recipe Updated',
-        description: `Recipe has been ${published ? 'published' : 'hidden'}.`,
-      });
-    } catch (error: any) {
-      console.error("Error updating recipe:", error);
-      toast({
-        variant: 'destructive',
-        title: 'Error updating recipe',
-        description: error.message || 'An unexpected error occurred.',
-      });
-    }
+
+    const recipeRef = doc(firestore, 'recipes', recipeId);
+    
+    // Use non-blocking update to avoid awaiting and to leverage global error handling
+    updateDocumentNonBlocking(recipeRef, { published: published });
+    
+    toast({
+      title: 'Recipe Updated',
+      description: `Recipe has been ${published ? 'published' : 'hidden'}.`,
+    });
   };
 
   if (isUserLoading || areRecipesLoading) {
@@ -133,5 +129,3 @@ export default function AdminPage() {
     </div>
   );
 }
-
-    
