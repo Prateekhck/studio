@@ -93,7 +93,9 @@ service cloud.firestore {
     match /authors/{authorId} {
       allow get: if isOwner(authorId);
       allow list: if false;
+      // Allow create if user is creating their own author doc.
       allow create: if isOwner(authorId) && request.resource.data.id == authorId;
+      // Allow update on own doc, ensuring ID is not changed.
       allow update: if isExistingOwner(authorId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(authorId);
     }
@@ -114,8 +116,8 @@ service cloud.firestore {
       allow get: if true;
       allow list: if true; // Note: Queries must filter by `published == true` on the client.
       allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      // Allow an owner to update their own recipe (for seeding) OR to just toggle the published flag.
-      allow update: if isExistingOwner(resource.data.authorId) && (isTogglingPublishedFlag(request.resource.data, resource.data) || request.resource.data.authorId == request.auth.uid);
+      // Allow an owner to update their own recipe, which is needed for seeding.
+      allow update: if isExistingOwner(resource.data.authorId);
       allow delete: if isExistingOwner(resource.data.authorId);
 
       /**
