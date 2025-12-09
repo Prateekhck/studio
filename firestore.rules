@@ -11,6 +11,7 @@
  * - Author profiles (/authors) are private. An author can only read and write their own profile document. Listing all authors is disallowed to protect user privacy.
  * - Recipes (/recipes) are public to read but can only be created, updated, or deleted by the author referenced in the recipe's `authorId` field.
  *   The `published` field can only be changed by the author, but other fields remain locked after creation to maintain data integrity.
+ *   The `likeCount` field can only be incremented by an authenticated user.
  * - Cooksnaps (/recipes/{recipeId}/cooksnaps) are public to read but can only be created by an authenticated user. Updates and deletes are disallowed for simplicity.
  * - Categories (/categories) are treated as global, read-only data. Writes are disallowed as this would typically be an admin-only function, which is not defined.
  *
@@ -50,6 +51,20 @@ service cloud.firestore {
     function isExistingOwner(userId) {
       return isOwner(userId) && resource != null;
     }
+    
+    /**
+     * Checks if only the likeCount is being incremented by 1.
+     */
+    function isLiking() {
+      let incoming = request.resource.data;
+      let existing = resource.data;
+      // Ensure only likeCount is being changed
+      let otherFieldsUnchanged = incoming.diff(existing).affectedKeys().hasOnly(['likeCount']);
+      // Ensure it's an increment of 1
+      let isIncrementing = incoming.likeCount == existing.likeCount + 1;
+      return otherFieldsUnchanged && isIncrementing;
+    }
+
 
     /**
      * @description Rules for the authors collection. An author profile can only be created, read, and modified by the author themselves.
@@ -76,14 +91,14 @@ service cloud.firestore {
        * @description Rules for the recipes document. Recipes are public to read for all users, but can only be written by their designated author.
        * @path /recipes/{recipeId}
        * @allow (get) Any user, authenticated or not, reading a recipe. `request.auth` can be null.
-       * @allow (update) The author can update their recipe.
+       * @allow (update) The author can update their recipe, or any user can 'like' it.
        * @deny (update) A user attempting to modify a recipe they did not create. `request.auth.uid != resource.data.authorId`.
        * @principle Enforces document ownership for writes while allowing public read access. Validates relational integrity on create and update.
        */
       allow get: if true;
       allow list: if true; // Note: Queries must filter by `published == true` on the client.
       allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update: if isOwner(resource.data.authorId);
+      allow update: if (isOwner(resource.data.authorId)) || (isSignedIn() && isLiking());
       allow delete: if isOwner(resource.data.authorId);
 
       /**

@@ -4,12 +4,12 @@ import RecipeCard from '@/components/recipe-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { attachRecipeImage, type Recipe } from '@/lib/recipes';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 
 export default function Home() {
   const firestore = useFirestore();
   const recipesQuery = useMemoFirebase(
-    () => (firestore ? query(collection(firestore, 'recipes'), where('published', '==', true)) : null),
+    () => (firestore ? query(collection(firestore, 'recipes'), where('published', '==', true), orderBy('likeCount', 'desc')) : null),
     [firestore]
   );
   const { data: recipesData, isLoading } = useCollection<Omit<Recipe, 'image'>>(recipesQuery);

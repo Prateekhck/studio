@@ -9,20 +9,21 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import VegIndicator from '@/components/veg-indicator';
-import { ChefHat, Bookmark, BookmarkCheck, X, Loader2, Camera, Wand2 } from 'lucide-react';
+import { ChefHat, Heart, X, Loader2, Camera, Wand2 } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase, useUser, useCollection } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, increment, updateDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import CooksnapDialog from '@/components/cooksnap-dialog';
 import AIVariationDialog from '@/components/ai-variation-dialog';
 import CooksnapCard from '@/components/cooksnap-card';
 import { Separator } from '@/components/ui/separator';
 import type { Cooksnap } from '@/lib/recipes';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 export default function RecipeDetailPage() {
   const [isCookMode, setCookMode] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
-  const [savedRecipes, setSavedRecipes] = useLocalStorage<Recipe[]>('saved_recipes', []);
+  const [savedRecipes, setSavedRecipes] = useLocalStorage<string[]>('saved_recipe_ids', []);
   const [isCooksnapOpen, setCooksnapOpen] = useState(false);
   const [isAIVariationOpen, setAIVariationOpen] = useState(false);
   const { toast } = useToast();
@@ -52,7 +53,7 @@ export default function RecipeDetailPage() {
 
   useEffect(() => {
     if (recipe) {
-      const alreadySaved = savedRecipes.some((r) => r.id === recipe.id);
+      const alreadySaved = savedRecipes.includes(recipe.id);
       setIsSaved(alreadySaved);
     }
   }, [recipe, savedRecipes]);
@@ -83,21 +84,37 @@ export default function RecipeDetailPage() {
   if (!recipe) return null;
 
 
-  const handleSaveToggle = () => {
-    if (isSaved) {
-      setSavedRecipes(savedRecipes.filter((r) => r.id !== recipe.id));
+  const handleLike = () => {
+    if (!user) {
       toast({
-        title: 'Recipe Removed',
-        description: `${recipe.title} has been removed from your saved recipes.`,
+        variant: 'destructive',
+        title: 'Please log in',
+        description: 'You must be logged in to like a recipe.',
       });
-    } else {
-      setSavedRecipes([...savedRecipes, recipe]);
+      return;
+    }
+
+    if (isSaved) {
       toast({
-        title: 'Recipe Saved!',
-        description: `${recipe.title} is now available offline.`,
+        title: 'Already Liked',
+        description: 'You have already liked this recipe.',
+      });
+      return;
+    }
+
+    if (recipeRef) {
+      // Use non-blocking update for better UX
+      updateDocumentNonBlocking(recipeRef, { likeCount: increment(1) });
+      
+      // Also save to local storage for "Saved" list
+      setSavedRecipes([...savedRecipes, recipe.id]);
+      setIsSaved(true);
+
+      toast({
+        title: 'Recipe Liked!',
+        description: `${recipe.title} has been added to your favorites.`,
       });
     }
-    setIsSaved(!isSaved);
   };
 
   const PageContent = () => (
@@ -130,13 +147,10 @@ export default function RecipeDetailPage() {
             <ChefHat className="mr-2 h-5 w-5" />
             Cook Mode
           </Button>
-          <Button size="lg" variant={isSaved ? 'secondary' : 'outline'} onClick={handleSaveToggle}>
-            {isSaved ? (
-              <BookmarkCheck className="mr-2 h-5 w-5" />
-            ) : (
-              <Bookmark className="mr-2 h-5 w-5" />
-            )}
-            {isSaved ? 'Saved' : 'Save Offline'}
+          <Button size="lg" variant={isSaved ? 'secondary' : 'outline'} onClick={handleLike}>
+            <Heart className={cn("mr-2 h-5 w-5", isSaved && "fill-destructive text-destructive")} />
+            {isSaved ? 'Liked' : 'Like'}
+             ({recipe.likeCount || 0})
           </Button>
         </div>
         

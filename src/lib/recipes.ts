@@ -13,6 +13,7 @@ export interface Recipe {
   published: boolean;
   authorId?: string;
   image?: ImagePlaceholder;
+  likeCount?: number;
 }
 
 export interface Cooksnap {
