@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import VegIndicator from '@/components/veg-indicator';
-import { ChefHat, Bookmark, BookmarkCheck, X, Loader2 } from 'lucide-react';
+import { ChefHat, Bookmark, BookmarkCheck, X } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
