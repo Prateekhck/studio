@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useUser, useFirestore, useFirebaseApp } from '@/firebase';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, doc } from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -120,10 +120,8 @@ export default function CooksnapDialog({
 
         // 2. Add Cooksnap document to Firestore
         const cooksnapsCollection = collection(firestore, `recipes/${recipeId}/cooksnaps`);
-        const newCooksnapRef = doc(cooksnapsCollection);
         
         await addDoc(cooksnapsCollection, {
-            id: newCooksnapRef.id,
             recipeId,
             imageUrl,
             userId: user.uid,
