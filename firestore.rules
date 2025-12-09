@@ -54,14 +54,6 @@ service cloud.firestore {
     }
     
     /**
-     * Checks if only the 'published' field is being modified.
-     */
-    function isTogglingPublishedFlag(requestData, resourceData) {
-      let otherFields = requestData.diff(resourceData).affectedKeys();
-      return otherFields.size() == 1 && 'published' in otherFields;
-    }
-    
-    /**
      * @description Rules for the users collection, which contains user-specific subcollections.
      * @path /users/{userId}
      */
