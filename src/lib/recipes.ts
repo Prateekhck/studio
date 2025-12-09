@@ -10,9 +10,9 @@ export interface Recipe {
   ingredients: string[];
   steps: string[];
   is_veg: boolean;
-  published: boolean;
   authorId?: string;
   image?: ImagePlaceholder;
+  likeCount?: number;
 }
 
 export interface Cooksnap {

@@ -4,12 +4,12 @@
  *
  * Data Structure: The database uses three top-level collections:
  * - /authors/{authorId}: Stores author profiles, with access restricted to the author themselves.
- * - /recipes/{recipeId}: Stores all recipes. These are publicly readable if published.
+ * - /recipes/{recipeId}: Stores all recipes. These are publicly readable.
  * - /categories/{categoryId}: Stores recipe categories, which are public and read-only.
  *
  * Key Security Decisions:
  * - Author profiles (/authors) are private. An author can only read and write their own profile document. Listing all authors is disallowed to protect user privacy.
- * - Recipes (/recipes) are public to read but only if `published == true`. They can only be created, updated, or deleted by the author referenced in the recipe's `authorId` field.
+ * - Recipes (/recipes) are public to read. They can only be created, updated, or deleted by the author referenced in the recipe's `authorId` field.
  * - Cooksnaps (/recipes/{recipeId}/cooksnaps) are public to read but can only be created by an authenticated user. Updates and deletes are disallowed for simplicity.
  * - Categories (/categories) are treated as global, read-only data. Writes are disallowed as this would typically be an admin-only function, which is not defined.
  *
@@ -37,15 +37,14 @@ service cloud.firestore {
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
-
+    
     /**
      * Checks for ownership on an existing document. Used for update and delete
      * operations to ensure the document exists before allowing the operation.
      */
     function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
+        return isOwner(userId) && resource != null;
     }
-
 
     /**
      * @description Rules for the authors collection. An author profile can only be created, read, and modified by the author themselves.
@@ -65,26 +64,17 @@ service cloud.firestore {
      */
     match /recipes/{recipeId} {
       /**
-       * @description Rules for the recipes document. Recipes are public to read for all users if published, but can only be written by their author.
+       * @description Rules for the recipes document. Recipes are public to read for all users, but can only be written by their author.
        * @path /recipes/{recipeId}
        */
-      // A recipe can be read if it's published, OR if the reader is the author.
-      allow get: if resource.data.published == true || (resource.data.authorId != null && isOwner(resource.data.authorId));
-      
-      // Allow list queries under specific, secure conditions.
-      // This is the most critical rule for fixing the permission errors.
-      allow list: if 
-                  // 1. Allow querying public, published recipes. This supports sorting.
-                  request.query.get('published', false) == true ||
-                  // 2. Allow an author to query for their own recipes (for the admin panel).
-                  (isSignedIn() && request.query.get('authorId', '') == request.auth.uid) ||
-                  // 3. Allow querying for a specific list of recipe IDs (for the saved/liked page).
-                  (request.query.keys()
-                    .hasAny(['__name__']) && request.query.get('__name__', []) is list);
-
+      allow get: if true;
+      allow list: if true;
       allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      // An update is allowed if the user is the owner
-      allow update: if isOwner(resource.data.authorId);
+      
+      // An update is allowed if the user is the owner, and they are only changing the likeCount
+      allow update: if isOwner(resource.data.authorId) || 
+                    (isSignedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount']));
+      
       allow delete: if isOwner(resource.data.authorId);
 
       /**

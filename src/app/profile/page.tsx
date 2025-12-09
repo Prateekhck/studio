@@ -2,7 +2,7 @@
 
 import { useAuth, useUser, useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
-import { Loader2, LogIn, UserCircle, Settings } from 'lucide-react';
+import { Loader2, LogIn, UserCircle } from 'lucide-react';
 import Link from 'next/link';
 import { seedDatabase } from '@/lib/seed-db';
 import { useToast } from '@/hooks/use-toast';
@@ -100,12 +100,6 @@ export default function ProfilePage() {
             User ID: {user.uid}
           </p>
           <div className="flex flex-col gap-4 w-full max-w-xs">
-            <Button asChild>
-                <Link href="/admin">
-                    <Settings className="mr-2 h-4 w-4"/>
-                    Admin Panel
-                </Link>
-            </Button>
             <Button variant="outline" onClick={handleLogout}>
               Log Out
             </Button>
