@@ -154,7 +154,21 @@
         "userDisplayName",
         "createdAt"
       ]
-    }
+    },
+    "MealPlan": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "Meal Plan",
+        "type": "object",
+        "description": "Represents a recipe assigned to a specific date and meal type for a user.",
+        "properties": {
+          "id": { "type": "string", "description": "Unique ID for the meal plan entry." },
+          "userId": { "type": "string", "description": "The ID of the user this meal plan belongs to." },
+          "recipeId": { "type": "string", "description": "The ID of the planned recipe." },
+          "date": { "type": "string", "format": "date", "description": "The date for the meal in YYYY-MM-DD format." },
+          "mealType": { "type": "string", "enum": ["Breakfast", "Lunch", "Dinner"], "description": "The type of meal." }
+        },
+        "required": ["id", "userId", "recipeId", "date", "mealType"]
+      }
   },
   "auth": {
     "providers": [
@@ -223,9 +237,22 @@
             }
           ]
         }
+      },
+      {
+        "path": "/users/{userId}/meal_plans/{mealPlanId}",
+        "definition": {
+          "entityName": "MealPlan",
+          "schema": { "$ref": "#/backend/entities/MealPlan" },
+          "description": "Stores the user's weekly meal plan entries. Each document links a recipe to a specific date and meal type.",
+          "params": [
+            { "name": "userId", "description": "The unique ID of the user." },
+            { "name": "mealPlanId", "description": "The unique ID for the meal plan entry." }
+          ]
+        }
       }
     ],
-    "reasoning": "The Firestore data structure is designed to store recipes, authors, and categories. It prioritizes simplicity and security by leveraging path-based ownership for authors and segregating data into distinct collections. This design aims to facilitate secure and efficient data access for the RasoiBook application.\n\n*   **/authors/{authorId}**: Stores author information. Path-based ownership ensures that only the author or an admin can modify their profile. \n*   **/recipes/{recipeId}**: Stores recipe information. The `authorId` field within each recipe links it to the author. To improve query performance and enable efficient listing of recipes by a specific author, we might consider a subcollection approach, such as `/authors/{authorId}/recipes/{recipeId}`.  However, for the core MVP requirements, a top-level `recipes` collection with the `authorId` field is sufficient. The `categoryIds` array facilitates filtering recipes by category.\n*   **/recipes/{recipeId}/cooksnaps/{cooksnapId}**: Stores user-submitted photos for recipes. Storing them as a subcollection of recipes makes it easy to query for all cooksnaps for a given recipe and simplifies security rules.\n*   **/categories/{categoryId}**: Stores category information.  \n\n**Authorization Independence:** This design achieves Authorization Independence because the security rules can rely solely on the `request.auth.uid` and the `authorId` field in the `recipes` collection.  No `get()` calls are needed to verify ownership or access rights.\n\n**QAPs (Rules are not Filters):** The structure supports secure `list` operations. Listing all recipes is a simple query on the `/recipes` collection. Filtering recipes by author requires a query on `/recipes` where `authorId == request.auth.uid`. To handle more complex queries and optimize listing, consider using Algolia or similar search solutions.\n\n**Further Considerations (Beyond MVP):**\n\n*   **Comments/Reviews:** If we add commenting functionality, create a subcollection `/recipes/{recipeId}/comments/{commentId}`. Each comment would contain the `userId` of the commenter, ensuring ownership is explicit.\n*   **User Profiles:** Create a `/users/{userId}` collection to store user-specific data if required for future features like personalized recommendations or user-created content."
+    "reasoning": "The Firestore data structure is designed to store recipes, authors, and categories. It prioritizes simplicity and security by leveraging path-based ownership for authors and segregating data into distinct collections. This design aims to facilitate secure and efficient data access for the RasoiBook application.\n\n*   **/authors/{authorId}**: Stores author information. Path-based ownership ensures that only the author or an admin can modify their profile. \n*   **/recipes/{recipeId}**: Stores recipe information. The `authorId` field within each recipe links it to the author. To improve query performance and enable efficient listing of recipes by a specific author, we might consider a subcollection approach, such as `/authors/{authorId}/recipes/{recipeId}`.  However, for the core MVP requirements, a top-level `recipes` collection with the `authorId` field is sufficient. The `categoryIds` array facilitates filtering recipes by category.\n*   **/recipes/{recipeId}/cooksnaps/{cooksnapId}**: Stores user-submitted photos for recipes. Storing them as a subcollection of recipes makes it easy to query for all cooksnaps for a given recipe and simplifies security rules.\n*   **/categories/{categoryId}**: Stores category information.  \n*   **/users/{userId}/meal_plans/{mealPlanId}**: Stores meal plan entries as a subcollection under a `users` collection. This provides strong data ownership, as rules can easily restrict access to a user's own meal plan path. This is a secure and scalable approach for user-specific data.\n\n**Authorization Independence:** This design achieves Authorization Independence because the security rules can rely solely on the `request.auth.uid` and the `authorId` field in the `recipes` collection.  No `get()` calls are needed to verify ownership or access rights.\n\n**QAPs (Rules are not Filters):** The structure supports secure `list` operations. Listing all recipes is a simple query on the `/recipes` collection. Filtering recipes by author requires a query on `/recipes` where `authorId == request.auth.uid`. To handle more complex queries and optimize listing, consider using Algolia or similar search solutions.\n\n**Further Considerations (Beyond MVP):**\n\n*   **Comments/Reviews:** If we add commenting functionality, create a subcollection `/recipes/{recipeId}/comments/{commentId}`. Each comment would contain the `userId` of the commenter, ensuring ownership is explicit.\n*   **User Profiles:** Create a `/users/{userId}` collection to store user-specific data if required for future features like personalized recommendations or user-created content."
   }
 }
+
     

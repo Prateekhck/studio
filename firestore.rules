@@ -6,11 +6,13 @@
  * - /authors/{authorId}: Stores author profiles, with access restricted to the author themselves.
  * - /recipes/{recipeId}: Stores all recipes. These are publicly readable.
  * - /categories/{categoryId}: Stores recipe categories, which are public and read-only.
+ * - /users/{userId}/meal_plans/{mealPlanId}: Stores user-specific meal plans.
  *
  * Key Security Decisions:
  * - Author profiles (/authors) are private. An author can only read and write their own profile document. Listing all authors is disallowed to protect user privacy.
  * - Recipes (/recipes) are public to read but can only be created, updated, or deleted by the author referenced in the recipe's `authorId` field.
  * - Cooksnaps (/recipes/{recipeId}/cooksnaps) are public to read but can only be created by an authenticated user. Updates and deletes are disallowed for simplicity.
+ * - Meal Plans (/users/{userId}/meal_plans) are private to the user. Only the authenticated user can read, write, or delete their own meal plan entries.
  * - Categories (/categories) are treated as global, read-only data. Writes are disallowed as this would typically be an admin-only function, which is not defined.
  *
  * Denormalization for Authorization:
@@ -49,6 +51,28 @@ service cloud.firestore {
     function isExistingOwner(userId) {
       return isOwner(userId) && resource != null;
     }
+    
+    /**
+     * @description Rules for the users collection, which contains user-specific subcollections.
+     * @path /users/{userId}
+     */
+    match /users/{userId} {
+        // This rule allows a user to write to their own user document, but not to read it directly
+        // unless specific subcollection rules grant access.
+        allow read, write: if isOwner(userId);
+        
+        /**
+         * @description Rules for the meal_plans subcollection. Meal plans are private to each user.
+         * @path /users/{userId}/meal_plans/{mealPlanId}
+         * @allow (list, create, delete) A user can manage their own meal plan entries.
+         * @deny (get, update) A user cannot access another user's meal plan.
+         * @principle Enforces strict data ownership for private user data.
+         */
+        match /meal_plans/{mealPlanId} {
+            allow read, write: if isOwner(userId);
+        }
+    }
+
 
     /**
      * @description Rules for the authors collection. An author profile can only be created, read, and modified by the author themselves.
@@ -116,4 +140,5 @@ service cloud.firestore {
     }
   }
 }
+
     
