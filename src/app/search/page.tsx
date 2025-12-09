@@ -54,8 +54,8 @@ export default function SearchPage() {
       </div>
 
       {isLoading && (
-        <div className="grid grid-cols-2 gap-4">
-          {Array.from({ length: 4 }).map((_, i) => (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="space-y-2">
               <Skeleton className="h-32 w-full" />
               <Skeleton className="h-6 w-3/4" />
@@ -66,7 +66,7 @@ export default function SearchPage() {
       )}
 
       {!isLoading && filteredRecipes.length > 0 ? (
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {filteredRecipes.map((recipe: Recipe) => (
             <RecipeCard key={recipe.id} recipe={recipe} />
           ))}

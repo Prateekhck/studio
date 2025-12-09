@@ -22,9 +22,9 @@ export default function Home() {
         <h1 className="font-headline text-4xl font-bold text-primary">RasoiBook</h1>
         <p className="text-muted-foreground">Your Pocket Recipe Guide</p>
       </header>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {isLoading &&
-          Array.from({ length: 4 }).map((_, i) => (
+          Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="space-y-2">
               <Skeleton className="h-32 w-full" />
               <Skeleton className="h-6 w-3/4" />
