@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -26,7 +26,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 
 const cooksnapSchema = z.object({
   comment: z.string().max(280, 'Comment must be 280 characters or less.').optional(),
-  image: z.instanceof(FileList).refine((files) => files.length === 1, 'An image is required.'),
+  image: z.instanceof(FileList).refine((files) => files?.length === 1, 'An image is required.'),
 });
 
 type CooksnapFormValues = z.infer<typeof cooksnapSchema>;
@@ -63,19 +63,21 @@ export default function CooksnapDialog({
     resolver: zodResolver(cooksnapSchema),
   });
   
-  const imageFile = watch('image');
+  const imageFiles = watch('image');
 
   // Generate preview URL for selected image
-  useState(() => {
-    if (imageFile && imageFile.length > 0) {
-      const file = imageFile[0];
+  useEffect(() => {
+    if (imageFiles && imageFiles.length > 0) {
+      const file = imageFiles[0];
       const url = URL.createObjectURL(file);
       setPreviewUrl(url);
+      
+      // Cleanup function to revoke the object URL
       return () => URL.revokeObjectURL(url);
     } else {
       setPreviewUrl(null);
     }
-  });
+  }, [imageFiles]);
 
 
   const handleOpenChange = (isOpen: boolean) => {
@@ -95,7 +97,14 @@ export default function CooksnapDialog({
       });
       return;
     }
-    if (data.image.length === 0) return;
+    if (!data.image || data.image.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'Image Required',
+        description: 'Please select an image to upload.',
+      });
+      return;
+    }
     
     setIsSubmitting(true);
     const file = data.image[0];
@@ -163,7 +172,7 @@ export default function CooksnapDialog({
             {previewUrl ? (
                 <div className="relative aspect-video w-full overflow-hidden rounded-md">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={previewUrl} alt="Image preview" className="object-cover" />
+                    <img src={previewUrl} alt="Image preview" className="h-full w-full object-cover" />
                 </div>
             ) : (
                 <div className="flex aspect-video w-full items-center justify-center rounded-md border-2 border-dashed">
@@ -174,7 +183,7 @@ export default function CooksnapDialog({
                 </div>
             )}
             <Input id="image" type="file" accept="image/*" {...register('image')} />
-            {errors.image && <p className="text-sm text-destructive">{errors.image.message}</p>}
+            {errors.image && <p className="text-sm text-destructive">{typeof errors.image.message === 'string' && errors.image.message}</p>}
           </div>
 
           <div className="space-y-2">
@@ -195,4 +204,3 @@ export default function CooksnapDialog({
     </Dialog>
   );
 }
-    

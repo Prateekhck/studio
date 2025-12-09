@@ -19,7 +19,7 @@ export interface Cooksnap {
     imageUrl: string;
     userId: string;
     userDisplayName: string;
-    userPhotoUrl: string;
+    userPhotoUrl: string | null;
     comment: string;
     createdAt: Timestamp;
 }
@@ -38,5 +38,3 @@ export function attachRecipeImage(recipe: Omit<Recipe, 'image'>): Recipe {
     image: findImage(recipe.image_id),
   };
 }
-
-    

@@ -20,7 +20,7 @@ export default function CooksnapCard({ cooksnap }: CooksnapCardProps) {
     <Card>
       <CardHeader className="flex flex-row items-center gap-3 space-y-0 p-4">
         <Avatar className="h-10 w-10">
-          <AvatarImage src={cooksnap.userPhotoUrl} alt={cooksnap.userDisplayName} />
+          <AvatarImage src={cooksnap.userPhotoUrl || undefined} alt={cooksnap.userDisplayName} />
           <AvatarFallback>
             <User />
           </AvatarFallback>
@@ -46,5 +46,3 @@ export default function CooksnapCard({ cooksnap }: CooksnapCardProps) {
     </Card>
   );
 }
-
-    
