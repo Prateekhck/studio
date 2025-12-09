@@ -3,6 +3,7 @@ import { PT_Sans } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import BottomNav from '@/components/bottom-nav';
+import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -21,13 +22,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={ptSans.variable}>
+    <html lang="en" className={ptSans.variable} suppressHydrationWarning>
       <body className="bg-background" suppressHydrationWarning>
-        <div className="relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-background shadow-2xl">
-          <main className="flex-1 overflow-y-auto pb-20">{children}</main>
-          <BottomNav />
-          <Toaster />
-        </div>
+        <FirebaseClientProvider>
+          <div className="relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-background shadow-2xl">
+            <main className="flex-1 overflow-y-auto pb-20">{children}</main>
+            <BottomNav />
+            <Toaster />
+          </div>
+        </FirebaseClientProvider>
       </body>
     </html>
   );
