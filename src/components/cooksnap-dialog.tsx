@@ -26,7 +26,9 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 
 const cooksnapSchema = z.object({
   comment: z.string().max(280, 'Comment must be 280 characters or less.').optional(),
-  image: z.instanceof(FileList).refine((files) => files?.length === 1, 'An image is required.'),
+  image: z
+    .any()
+    .refine((files) => files?.length === 1, 'An image is required.'),
 });
 
 type CooksnapFormValues = z.infer<typeof cooksnapSchema>;
