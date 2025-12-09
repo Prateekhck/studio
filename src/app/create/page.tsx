@@ -33,6 +33,7 @@ export default function CreateRecipePage() {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [activeDictationField, setActiveDictationField] = useState<string | null>(null);
+  const [fieldBaseText, setFieldBaseText] = useState('');
 
   const {
     isListening,
@@ -52,20 +53,26 @@ export default function CreateRecipePage() {
   });
 
   useEffect(() => {
-    if (!isListening && transcript && activeDictationField) {
-      const currentVal = getValues(activeDictationField as keyof RecipeFormValues) as string;
-      const newVal = currentVal ? `${currentVal} ${transcript}`.trim() : transcript;
-      setValue(activeDictationField as any, newVal, { shouldValidate: true });
-      setActiveDictationField(null);
+    if (activeDictationField) {
+      if (isListening) {
+        // While listening, show the live transcript appended to the base text
+        const newText = fieldBaseText ? `${fieldBaseText} ${transcript}`.trim() : transcript;
+        setValue(activeDictationField as any, newText, { shouldValidate: true });
+      } else {
+        // When listening stops, reset the active field
+        setActiveDictationField(null);
+        setFieldBaseText('');
+      }
     }
-  }, [isListening, transcript, activeDictationField, setValue, getValues]);
+  }, [transcript, isListening, activeDictationField, setValue, fieldBaseText]);
 
 
   const handleMicClick = (fieldName: string) => {
     if (isListening) {
       stopListening();
-      setActiveDictationField(null);
     } else {
+      const currentVal = getValues(fieldName as keyof RecipeFormValues) as string;
+      setFieldBaseText(currentVal);
       setActiveDictationField(fieldName);
       startListening();
     }

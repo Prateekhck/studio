@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import useLocalStorage from './use-local-storage';
 
 interface SpeechToTextOptions {
@@ -38,7 +38,16 @@ export function useSpeechToText(options?: SpeechToTextOptions) {
     }
   }, []);
 
-  const startListening = () => {
+  const stopListening = useCallback(() => {
+    if (!isListening || !recognitionRef.current) {
+      return;
+    }
+    recognitionRef.current.stop();
+    setIsListening(false);
+  }, [isListening]);
+
+
+  const startListening = useCallback(() => {
     if (isListening || !recognitionRef.current) {
       return;
     }
@@ -52,41 +61,41 @@ export function useSpeechToText(options?: SpeechToTextOptions) {
     // Fired when the speech recognition service returns a result
     recognition.onresult = (event: any) => {
       let finalTranscript = '';
-      for (let i = 0; i < event.results.length; i++) {
+      let interimTranscript = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
           const transcriptSegment = event.results[i];
           if (transcriptSegment.isFinal) {
               finalTranscript += transcriptSegment[0].transcript;
+          } else {
+              interimTranscript += transcriptSegment[0].transcript;
           }
       }
-      setTranscript(finalTranscript);
+      setTranscript(finalTranscript || interimTranscript);
     };
 
     // Fired when the speech recognition service has disconnected
     recognition.onend = () => {
-      setIsListening(false);
-      // Automatically stop listening if there was no final transcript
-      if (!transcript) {
+      // The onend event can fire prematurely, so we only stop listening if the user intended to.
+      // The `isListening` state will be our source of truth.
+      if (isListening) {
+        setIsListening(false);
         setTranscript('');
       }
     };
     
     recognition.onerror = (event: any) => {
         console.error('Speech recognition error:', event.error);
+        if (event.error === 'not-allowed') {
+            alert('Microphone access was denied. Please enable it in your browser settings.');
+        }
         setIsListening(false);
     }
 
     setTranscript('');
     setIsListening(true);
     recognition.start();
-  };
+  }, [isListening, lang, options]);
 
-  const stopListening = () => {
-    if (!isListening || !recognitionRef.current) {
-      return;
-    }
-    recognitionRef.current.stop();
-    setIsListening(false);
-  };
 
   return {
     isListening,
