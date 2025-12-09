@@ -3,9 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import VegIndicator from './veg-indicator';
-import AddToMealPlanDialog from './add-to-meal-plan-dialog';
-import { Button } from './ui/button';
-import { CalendarPlus } from 'lucide-react';
+import ShareButton from './share-button';
 
 interface RecipeCardProps {
   recipe: Recipe;
@@ -36,12 +34,7 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
           <p className="text-sm text-muted-foreground truncate">{recipe.title_hindi}</p>
         </Link>
         <div className="mt-2 flex items-center justify-end">
-            <AddToMealPlanDialog recipe={recipe}>
-              <Button variant="outline" size="sm" className="gap-2">
-                <CalendarPlus className="h-4 w-4"/>
-                Add to Plan
-              </Button>
-            </AddToMealPlanDialog>
+          <ShareButton title={recipe.title} id={recipe.id} />
         </div>
       </div>
     </Card>

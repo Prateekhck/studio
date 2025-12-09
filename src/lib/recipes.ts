@@ -26,16 +26,6 @@ export interface Cooksnap {
     createdAt: Timestamp;
 }
 
-export interface MealPlan {
-  id: string;
-  userId: string;
-  recipeId: string;
-  date: string; // YYYY-MM-DD format
-  mealType: 'Breakfast' | 'Lunch' | 'Dinner';
-  recipe?: Recipe; // Optional: To be populated client-side
-}
-
-
 // This file now primarily defines the Recipe type and a helper function.
 // The actual data is now in Firestore.
 
@@ -50,5 +40,3 @@ export function attachRecipeImage(recipe: Omit<Recipe, 'image'>): Recipe {
     image: findImage(recipe.image_id),
   };
 }
-
-    

@@ -1,6 +1,6 @@
 'use client';
 
-import { Home, Search, Bookmark, User, Scan, CalendarDays, Plus } from 'lucide-react';
+import { Home, Search, Bookmark, User, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -10,7 +10,6 @@ const navItems = [
   { href: '/', label: 'Home', icon: Home },
   { href: '/search', label: 'Search', icon: Search },
   { href: '/create', label: 'Create', icon: Plus, loggedIn: true },
-  { href: '/planner', label: 'Planner', icon: CalendarDays },
   { href: '/saved', label: 'Saved', icon: Bookmark },
   { href: '/profile', label: 'Profile', icon: User },
 ];
