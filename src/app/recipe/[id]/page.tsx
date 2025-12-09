@@ -9,11 +9,12 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import VegIndicator from '@/components/veg-indicator';
-import { ChefHat, Bookmark, BookmarkCheck, X, Loader2, Camera } from 'lucide-react';
+import { ChefHat, Bookmark, BookmarkCheck, X, Loader2, Camera, Wand2 } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase, useUser, useCollection } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import CooksnapDialog from '@/components/cooksnap-dialog';
+import AIVariationDialog from '@/components/ai-variation-dialog';
 import CooksnapCard from '@/components/cooksnap-card';
 import { Separator } from '@/components/ui/separator';
 import type { Cooksnap } from '@/lib/recipes';
@@ -23,6 +24,7 @@ export default function RecipeDetailPage() {
   const [isSaved, setIsSaved] = useState(false);
   const [savedRecipes, setSavedRecipes] = useLocalStorage<Recipe[]>('saved_recipes', []);
   const [isCooksnapOpen, setCooksnapOpen] = useState(false);
+  const [isAIVariationOpen, setAIVariationOpen] = useState(false);
   const { toast } = useToast();
   const params = useParams();
   const id = typeof params.id === 'string' ? params.id : '';
@@ -123,7 +125,7 @@ export default function RecipeDetailPage() {
       </div>
 
       <div className={cn("p-4", isCookMode && "hidden")}>
-        <div className="grid grid-cols-2 gap-4 mb-6">
+        <div className="grid grid-cols-2 gap-4 mb-4">
           <Button size="lg" onClick={() => setCookMode(true)}>
             <ChefHat className="mr-2 h-5 w-5" />
             Cook Mode
@@ -137,18 +139,30 @@ export default function RecipeDetailPage() {
             {isSaved ? 'Saved' : 'Save Offline'}
           </Button>
         </div>
-
-        <CooksnapDialog
-          recipeId={recipe.id}
-          recipeTitle={recipe.title}
-          open={isCooksnapOpen}
-          onOpenChange={setCooksnapOpen}
-        >
-            <Button size="lg" className="w-full mb-6" onClick={() => setCooksnapOpen(true)}>
-                <Camera className="mr-2 h-5 w-5" />
-                I Made This! (Post a Cooksnap)
-            </Button>
-        </CooksnapDialog>
+        
+        <div className="grid grid-cols-2 gap-4 mb-6">
+            <AIVariationDialog
+                recipe={recipe}
+                open={isAIVariationOpen}
+                onOpenChange={setAIVariationOpen}
+            >
+                <Button size="lg" variant="outline" className="w-full" onClick={() => setAIVariationOpen(true)}>
+                    <Wand2 className="mr-2 h-5 w-5" />
+                    Get AI Variation
+                </Button>
+            </AIVariationDialog>
+            <CooksnapDialog
+              recipeId={recipe.id}
+              recipeTitle={recipe.title}
+              open={isCooksnapOpen}
+              onOpenChange={setCooksnapOpen}
+            >
+                <Button size="lg" className="w-full" onClick={() => setCooksnapOpen(true)}>
+                    <Camera className="mr-2 h-5 w-5" />
+                    I Made This!
+                </Button>
+            </CooksnapDialog>
+        </div>
 
       </div>
 
@@ -227,5 +241,3 @@ export default function RecipeDetailPage() {
     </>
   );
 }
-
-    
