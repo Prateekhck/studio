@@ -43,7 +43,7 @@ export default function ProfilePage() {
               title: 'Welcome & Recipes Added!',
               description: 'Your author profile has been created and some starter recipes have been added.',
             });
-          } catch (error: any) => {
+          } catch (error: any) {
             console.error('Failed to create author or seed database:', error);
             toast({
               variant: 'destructive',
