@@ -1,6 +1,6 @@
 'use client';
 
-import { Home, Search, Bookmark, User, Plus } from 'lucide-react';
+import { Home, Search, Bookmark, User, Plus, CookingPot } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -9,8 +9,8 @@ import { useUser } from '@/firebase';
 const navItems = [
   { href: '/', label: 'Home', icon: Home },
   { href: '/search', label: 'Search', icon: Search },
-  { href: '/create', label: 'Create', icon: Plus, loggedIn: true },
-  { href: '/saved', label: 'Saved', icon: Bookmark },
+  { href: '/ingredient-search', label: 'Ingredients', icon: CookingPot },
+  { href: '/saved', label: 'Liked', icon: Bookmark },
   { href: '/profile', label: 'Profile', icon: User },
 ];
 
@@ -18,7 +18,7 @@ export default function BottomNav() {
   const pathname = usePathname();
   const { user } = useUser();
 
-  const visibleNavItems = navItems.filter(item => !item.loggedIn || (item.loggedIn && user));
+  const visibleNavItems = navItems;
   const gridColsClass = `grid-cols-${visibleNavItems.length}`;
 
 

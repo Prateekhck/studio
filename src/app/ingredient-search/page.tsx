@@ -77,13 +77,13 @@ export default function IngredientSearchPage() {
   return (
     <div className="p-4">
       <header className="mb-6">
-        <h1 className="font-headline text-3xl font-bold">Ingredient Search</h1>
+        <h1 className="font-headline text-3xl font-bold">What's in your Fridge?</h1>
         <p className="text-muted-foreground">
-          Select the ingredients you have, and we'll suggest what you can cook!
+          Select ingredients you have, and we'll suggest what you can cook!
         </p>
       </header>
 
-      <div className="mb-6">
+      <div className="mb-6 p-4 border rounded-lg bg-card">
         <h2 className="font-headline text-xl font-bold mb-3">Your Ingredients</h2>
         <div className="flex flex-wrap gap-2">
           {allIngredients.map(ingredient => (
@@ -92,7 +92,7 @@ export default function IngredientSearchPage() {
               variant={selectedIngredients.includes(ingredient) ? 'default' : 'outline'}
               size="sm"
               onClick={() => handleIngredientToggle(ingredient)}
-              className="rounded-full"
+              className="rounded-full transition-all duration-200"
             >
               {ingredient}
               {selectedIngredients.includes(ingredient) && <X className="ml-2 h-3 w-3" />}
@@ -102,10 +102,10 @@ export default function IngredientSearchPage() {
       </div>
 
       <div className="mt-8">
-        <h2 className="font-headline text-2xl font-bold mb-4">What you can cook today</h2>
+        <h2 className="font-headline text-2xl font-bold mb-4">You can cook these...</h2>
         
         {isLoading && (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 gap-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="space-y-2">
                 <Skeleton className="h-32 w-full" />
@@ -117,7 +117,7 @@ export default function IngredientSearchPage() {
         )}
 
         {!isLoading && selectedIngredients.length > 0 && filteredRecipes.length > 0 && (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 gap-4">
             {filteredRecipes.map((recipe: Recipe) => (
               <RecipeCard key={recipe.id} recipe={recipe} />
             ))}
@@ -125,12 +125,12 @@ export default function IngredientSearchPage() {
         )}
 
         {!isLoading && (selectedIngredients.length === 0 || filteredRecipes.length === 0) && (
-           <div className="flex flex-col items-center justify-center text-center pt-10">
-              <ChefHat className="h-16 w-16 text-muted-foreground/50 mb-4" />
-              <h2 className="font-bold text-xl">
+           <div className="flex flex-col items-center justify-center text-center pt-10 text-muted-foreground">
+              <ChefHat className="h-16 w-16 mb-4" />
+              <h2 className="font-bold text-xl text-foreground">
                 {selectedIngredients.length === 0 ? 'Select ingredients to start' : 'No recipes found'}
               </h2>
-              <p className="text-muted-foreground max-w-xs">
+              <p>
                 {selectedIngredients.length === 0 
                     ? "Tap on the ingredients you have above."
                     : "Try selecting different or more common ingredients."
