@@ -207,5 +207,3 @@ export const DUMMY_RECIPES = [
     published: true,
   },
 ];
-
-    
