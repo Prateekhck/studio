@@ -1,102 +1,73 @@
 /**
- * Core Philosophy: This ruleset enforces a user-ownership model. Authors have full control over their own profile and the recipes they create.
- * Public data, such as the list of all recipes and categories, is readable by anyone, including unauthenticated users, to support browsing.
+ * Core Philosophy: This ruleset enforces a user-ownership model coupled with an admin role.
+ * Admins have full control over all recipes for moderation purposes.
+ * Authors have full control over their own profile and the recipes they create.
+ * Public recipe data is readable by anyone, but only if it's marked as 'published'.
  *
- * Data Structure: The database uses three top-level collections:
- * - /authors/{authorId}: Stores author profiles, with access restricted to the author themselves.
- * - /recipes/{recipeId}: Stores all recipes. These are publicly readable.
- * - /categories/{categoryId}: Stores recipe categories, which are public and read-only.
+ * Data Structure:
+ * - /authors/{authorId}: Stores author profiles.
+ * - /recipes/{recipeId}: Stores all recipes, which contain a `published` boolean flag.
+ * - /categories/{categoryId}: Stores recipe categories.
  *
  * Key Security Decisions:
- * - Author profiles (/authors) are private. An author can only read and write their own profile document. Listing all authors is disallowed to protect user privacy.
- * - Recipes (/recipes) are public to read. They can only be created, updated, or deleted by the author referenced in the recipe's `authorId` field.
- * - Cooksnaps (/recipes/{recipeId}/cooksnaps) are public to read but can only be created by an authenticated user. Updates and deletes are disallowed for simplicity.
- * - Categories (/categories) are treated as global, read-only data. Writes are disallowed as this would typically be an admin-only function, which is not defined.
- *
- * Denormalization for Authorization:
- * Each document in the `/recipes` collection contains an `authorId` field. This denormalization is critical for security and performance,
- * as it allows rules to verify ownership directly from the document being accessed without needing slow and costly `get()` calls to other documents.
+ * - Admin Role: A specific UID is designated as the admin, granting universal write access to recipes.
+ * - Public Reads: Unauthenticated users can only read recipes where `published == true`.
+ * - Author Ownership: Authors can create, read, update, and delete their own recipes, regardless of published status.
+ * - Cooksnaps: Any authenticated user can create a cooksnap, but they cannot modify or delete them.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper functions to improve readability and code reuse.
+    // --- Helper Functions ---
+    
+    function isAdmin() {
+      // For development, hardcode the Admin UID.
+      // For production, this should check for a custom claim: return request.auth.token.admin == true;
+      return request.auth.uid == 'UnzPQ18PhTMt5edosl5pUn69DZu1';
+    }
 
-    /**
-     * Checks if a user is authenticated.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * Checks if the currently signed-in user's UID matches the provided userId.
-     * This is the primary function for verifying document ownership.
-     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
-    
-    /**
-     * Checks for ownership on an existing document. Used for update and delete
-     * operations to ensure the document exists before allowing the operation.
-     */
-    function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-    }
 
-    /**
-     * @description Rules for the authors collection. An author profile can only be created, read, and modified by the author themselves.
-     * @path /authors/{authorId}
-     */
+    // --- Collection Rules ---
+
     match /authors/{authorId} {
-      allow get: if isOwner(authorId);
+      allow get: if isOwner(authorId) || isAdmin();
       allow list: if false; // Disallow listing all authors for privacy
       allow create: if isOwner(authorId);
-      allow update: if isExistingOwner(authorId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(authorId);
+      allow update: if isOwner(authorId) || isAdmin();
+      allow delete: if isAdmin();
     }
 
-    /**
-     * @description Rules for the recipes collection and its subcollections.
-     * @path /recipes/{recipeId}
-     */
     match /recipes/{recipeId} {
-      /**
-       * @description Rules for the recipes document. Recipes are public to read for all users, but can only be written by their author.
-       * @path /recipes/{recipeId}
-       */
-      allow get: if true;
-      allow list: if true;
-      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update: if isOwner(resource.data.authorId);
-      allow delete: if isOwner(resource.data.authorId);
+      // READ: Anyone can read a published recipe. The owner or an admin can read an unpublished one.
+      allow get: if resource.data.published == true || isOwner(resource.data.authorId) || isAdmin();
+      
+      // LIST: Anyone can list published recipes.
+      allow list: if request.query.where.get('published', false) == true;
 
-      /**
-       * @description Rules for the cooksnaps subcollection. Cooksnaps are public to read, can be created by any authenticated user.
-       * @path /recipes/{recipeId}/cooksnaps/{cooksnapId}
-       */
+      // CREATE: Any signed-in user can create a recipe. They become the author.
+      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
+
+      // UPDATE & DELETE: Only the owner or an admin can update/delete.
+      allow update, delete: if isOwner(resource.data.authorId) || isAdmin();
+
       match /cooksnaps/{cooksnapId} {
-        allow get: if true;
-        allow list: if true;
+        allow get, list: if true;
         allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-        allow update: if false;
-        allow delete: if false;
+        allow update, delete: if false; // Cooksnaps are immutable
       }
     }
 
-    /**
-     * @description Rules for the categories collection. Categories are public, read-only data.
-     * @path /categories/{categoryId}
-     */
     match /categories/{categoryId} {
-      allow get: if true;
-      allow list: if true;
-      // Writes are disallowed. In a real app, this would be restricted to an admin role.
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin(); // Only admins can manage categories
     }
   }
 }

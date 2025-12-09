@@ -2,13 +2,14 @@
 
 import { useAuth, useUser, useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
-import { Loader2, LogIn, UserCircle } from 'lucide-react';
+import { Loader2, LogIn, UserCircle, Shield } from 'lucide-react';
 import Link from 'next/link';
 import { seedDatabase } from '@/lib/seed-db';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
+import { ADMIN_UID } from '@/lib/admin';
 
 export default function ProfilePage() {
   const auth = useAuth();
@@ -16,14 +17,19 @@ export default function ProfilePage() {
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
   const [isSeeding, setIsSeeding] = useState(false);
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   useEffect(() => {
     const setupAuthorAndSeed = async () => {
       if (user && firestore && !user.isAnonymous) {
-        setIsSeeding(true);
         const authorRef = doc(firestore, 'authors', user.uid);
         const authorSnap = await getDoc(authorRef);
         if (!authorSnap.exists()) {
+          setIsSeeding(true);
           try {
             // Create author profile
             await setDoc(authorRef, {
@@ -37,16 +43,17 @@ export default function ProfilePage() {
               title: 'Welcome & Recipes Added!',
               description: 'Your author profile has been created and some starter recipes have been added.',
             });
-          } catch (error: any) {
+          } catch (error: any) => {
             console.error('Failed to create author or seed database:', error);
             toast({
               variant: 'destructive',
               title: 'Setup Failed',
               description: error.message || 'Could not set up your account.',
             });
+          } finally {
+            setIsSeeding(false);
           }
         }
-        setIsSeeding(false);
       }
     };
     setupAuthorAndSeed();
@@ -59,7 +66,9 @@ export default function ProfilePage() {
     }
   };
 
-  if (isUserLoading || isSeeding) {
+  const isLoading = isUserLoading || isSeeding || !isClient;
+  
+  if (isLoading) {
     return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -67,6 +76,8 @@ export default function ProfilePage() {
       </div>
     );
   }
+
+  const isUserAdmin = user?.uid === ADMIN_UID;
 
   return (
     <div className="p-4">
@@ -100,6 +111,14 @@ export default function ProfilePage() {
             User ID: {user.uid}
           </p>
           <div className="flex flex-col gap-4 w-full max-w-xs">
+             {isUserAdmin && (
+              <Button asChild>
+                <Link href="/admin">
+                  <Shield className="mr-2 h-5 w-5" />
+                  Admin Panel
+                </Link>
+              </Button>
+            )}
             <Button variant="outline" onClick={handleLogout}>
               Log Out
             </Button>

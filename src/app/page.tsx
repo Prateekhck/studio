@@ -4,15 +4,18 @@ import RecipeCard from '@/components/recipe-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { attachRecipeImage, type Recipe } from '@/lib/recipes';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { useMemo } from 'react';
 
 export default function Home() {
   const firestore = useFirestore();
+  
+  // Query for recipes that are marked as published
   const recipesQuery = useMemoFirebase(
-    () => (firestore ? query(collection(firestore, 'recipes')) : null),
+    () => (firestore ? query(collection(firestore, 'recipes'), where('published', '==', true)) : null),
     [firestore]
   );
+  
   const { data: recipesData, isLoading } = useCollection<Omit<Recipe, 'image'>>(recipesQuery);
 
   const recipes = useMemo(() => {

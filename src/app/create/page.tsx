@@ -16,12 +16,14 @@ import { PlusCircle, Trash2, Loader2, LogIn, Mic } from 'lucide-react';
 import Link from 'next/link';
 import { useSpeechToText } from '@/hooks/use-speech-to-text';
 import { cn } from '@/lib/utils';
+import { Switch } from '@/components/ui/switch';
 
 const recipeSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters long.'),
   title_hindi: z.string().min(1, 'Hindi title cannot be empty.'),
   ingredients: z.array(z.object({ value: z.string().min(1, 'Ingredient cannot be empty.') })).min(1, 'At least one ingredient is required.'),
   steps: z.array(z.object({ value: z.string().min(1, 'Step cannot be empty.') })).min(1, 'At least one step is required.'),
+  published: z.boolean(),
 });
 
 type RecipeFormValues = z.infer<typeof recipeSchema>;
@@ -48,19 +50,16 @@ export default function CreateRecipePage() {
       title_hindi: '',
       ingredients: [{ value: '' }],
       steps: [{ value: '' }],
+      published: true,
     },
   });
 
   useEffect(() => {
     // This effect runs when listening has stopped AND there is a final transcript.
     if (!isListening && transcript && activeDictationField) {
-        // Get the value that was in the field before we started listening
         const baseText = getValues(activeDictationField as keyof RecipeFormValues);
-        // Append the new transcript to the old value
         const newText = baseText ? `${baseText} ${transcript}`.trim() : transcript;
         setValue(activeDictationField as any, newText, { shouldValidate: true });
-        
-        // Reset the active field after updating the value.
         setActiveDictationField(null);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -68,11 +67,15 @@ export default function CreateRecipePage() {
 
 
   const handleMicClick = (fieldName: string) => {
-    if (isListening) {
+    if (isListening && activeDictationField === fieldName) {
       stopListening();
-      // After stopping, the useEffect will handle the update.
-    } else {
-      // Set the active field and start listening.
+    } else if (isListening) {
+      // If listening on another field, stop it first, then start new one
+      stopListening();
+      setActiveDictationField(fieldName);
+      startListening();
+    }
+     else {
       setActiveDictationField(fieldName);
       startListening();
     }
@@ -112,8 +115,7 @@ export default function CreateRecipePage() {
       is_veg: true, 
       image_id: 'masala-chai',
       authorId: user.uid,
-      // The 'published' field is no longer needed after the revert.
-      // published: true, 
+      published: data.published, 
     };
 
     try {
@@ -233,6 +235,11 @@ export default function CreateRecipePage() {
             <PlusCircle className="mr-2 h-4 w-4" />
             Add Step
           </Button>
+        </div>
+
+        <div className="flex items-center space-x-2">
+            <Switch id="published" {...register('published')} />
+            <Label htmlFor="published">Publish this recipe immediately</Label>
         </div>
 
         <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>

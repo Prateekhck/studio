@@ -6,7 +6,7 @@ import { attachRecipeImage, type Recipe } from '@/lib/recipes';
 import RecipeCard from '@/components/recipe-card';
 import { Input } from '@/components/ui/input';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function SearchPage() {
@@ -14,7 +14,7 @@ export default function SearchPage() {
   const firestore = useFirestore();
   
   const recipesQuery = useMemoFirebase(
-    () => (firestore ? query(collection(firestore, 'recipes')) : null),
+    () => (firestore ? query(collection(firestore, 'recipes'), where('published', '==', true)) : null),
     [firestore]
   );
   const { data: recipesData, isLoading } = useCollection<Omit<Recipe, 'image'>>(recipesQuery);

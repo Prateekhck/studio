@@ -9,8 +9,8 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import VegIndicator from '@/components/veg-indicator';
-import { ChefHat, Save, X, Loader2, Camera, Wand2 } from 'lucide-react';
-import { useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
+import { ChefHat, Save, X, Loader2, Camera, Wand2, EyeOff } from 'lucide-react';
+import { useDoc, useFirestore, useMemoFirebase, useCollection, useUser } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import CooksnapDialog from '@/components/cooksnap-dialog';
@@ -18,6 +18,7 @@ import AIVariationDialog from '@/components/ai-variation-dialog';
 import CooksnapCard from '@/components/cooksnap-card';
 import { Separator } from '@/components/ui/separator';
 import type { Cooksnap } from '@/lib/recipes';
+import { ADMIN_UID } from '@/lib/admin';
 
 export default function RecipeDetailPage() {
   const [isCookMode, setCookMode] = useState(false);
@@ -29,6 +30,7 @@ export default function RecipeDetailPage() {
   const params = useParams();
   const id = typeof params.id === 'string' ? params.id : '';
   const [isClient, setIsClient] = useState(false);
+  const { user } = useUser();
 
   useEffect(() => {
     setIsClient(true);
@@ -48,6 +50,8 @@ export default function RecipeDetailPage() {
   );
   const { data: cooksnaps, isLoading: areCooksnapsLoading } = useCollection<Cooksnap>(cooksnapsQuery);
 
+  const isUserAdmin = user?.uid === ADMIN_UID;
+  const canViewRecipe = recipe?.published || isUserAdmin || recipe?.authorId === user?.uid;
 
   useEffect(() => {
     if (recipe) {
@@ -93,8 +97,20 @@ export default function RecipeDetailPage() {
     );
   }
 
-  if (!isRecipeLoading && !recipe) {
+  if (!recipe) {
     notFound();
+  }
+  
+  if (!canViewRecipe) {
+    return (
+       <div className="flex h-full flex-col items-center justify-center p-4 text-center">
+        <EyeOff className="h-12 w-12 text-muted-foreground" />
+        <h1 className="mt-4 text-2xl font-bold">Recipe Not Available</h1>
+        <p className="mt-2 text-muted-foreground">
+          This recipe is currently unpublished or has been removed.
+        </p>
+      </div>
+    )
   }
 
   // We can safely assume recipe is not null beyond this point.
@@ -118,6 +134,7 @@ export default function RecipeDetailPage() {
           <div className="flex items-center gap-2">
             <VegIndicator isVeg={recipe.is_veg} />
             <span className="font-semibold">{recipe.is_veg ? 'Vegetarian' : 'Non-Vegetarian'}</span>
+             {!recipe.published && <span className="ml-2 rounded-full bg-destructive px-2 py-0.5 text-xs text-destructive-foreground">Unpublished</span>}
           </div>
           <h1 className="font-headline text-4xl font-bold mt-1">{recipe.title}</h1>
           <h2 className="text-2xl font-light">{recipe.title_hindi}</h2>

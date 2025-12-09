@@ -12,6 +12,7 @@ export interface Recipe {
   is_veg: boolean;
   authorId?: string;
   image?: ImagePlaceholder;
+  published?: boolean;
   likeCount?: number;
 }
 
