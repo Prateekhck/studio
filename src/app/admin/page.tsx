@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, doc, updateDoc, writeBatch, getDocs, where } from 'firebase/firestore';
+import { collection, query, doc, updateDoc, writeBatch, getDocs, where, orderBy } from 'firebase/firestore';
 import { type Recipe, attachRecipeImage } from '@/lib/recipes';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -24,7 +24,7 @@ export default function AdminPage() {
   }, []);
 
   const recipesQuery = useMemoFirebase(
-    () => (firestore ? query(collection(firestore, 'recipes')) : null),
+    () => (firestore ? query(collection(firestore, 'recipes'), orderBy('title')) : null),
     [firestore]
   );
   const { data: recipesData, isLoading: isRecipesLoading } = useCollection<Omit<Recipe, 'image'>>(recipesQuery);

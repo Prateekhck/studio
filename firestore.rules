@@ -49,8 +49,8 @@ service cloud.firestore {
       // READ: Anyone can read a published recipe. The owner or an admin can read an unpublished one.
       allow get: if resource.data.published == true || isOwner(resource.data.authorId) || isAdmin();
       
-      // LIST: Anyone can list published recipes.
-      allow list: if request.query.where.get('published', false) == true;
+      // LIST: Allow if listing published recipes, OR if the user is an admin.
+      allow list: if request.query.where.get('published', false) == true || isAdmin();
 
       // CREATE: Any signed-in user can create a recipe. They become the author.
       allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
