@@ -9,7 +9,7 @@ import { useUser } from '@/firebase';
 const navItems = [
   { href: '/', label: 'Home', icon: Home },
   { href: '/search', label: 'Search', icon: Search },
-  { href: '/ingredient-search', label: 'Ingredients', icon: CookingPot },
+  { href: '/create', label: 'Create', icon: Plus },
   { href: '/saved', label: 'Liked', icon: Bookmark },
   { href: '/profile', label: 'Profile', icon: User },
 ];
