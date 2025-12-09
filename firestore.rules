@@ -91,12 +91,13 @@ service cloud.firestore {
        * @description Rules for the recipes document. Recipes are public to read for all users, but can only be written by their designated author.
        * @path /recipes/{recipeId}
        * @allow (get) Any user, authenticated or not, reading a recipe. `request.auth` can be null.
+       * @allow (list) Any user can list recipes as long as they are querying for published recipes.
        * @allow (update) The author can update their recipe, or any user can 'like' it.
        * @deny (update) A user attempting to modify a recipe they did not create. `request.auth.uid != resource.data.authorId`.
        * @principle Enforces document ownership for writes while allowing public read access. Validates relational integrity on create and update.
        */
-      allow get: if true;
-      allow list: if true; // Note: Queries must filter by `published == true` on the client.
+      allow get: if resource.data.published == true || (resource.data.authorId != null && isOwner(resource.data.authorId));
+      allow list: if request.query.where.get('published', false) == true;
       allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
       allow update: if (isOwner(resource.data.authorId)) || (isSignedIn() && isLiking());
       allow delete: if isOwner(resource.data.authorId);
