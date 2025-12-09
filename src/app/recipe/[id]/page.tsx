@@ -54,10 +54,12 @@ export default function RecipeDetailPage() {
     );
   }
 
-  if (!recipe) {
-    // This will be true if isLoading is false and recipe is still null
+  if (!isLoading && !recipe) {
     notFound();
   }
+
+  // We can safely assume recipe is not null beyond this point.
+  if (!recipe) return null;
 
 
   const handleSaveToggle = () => {
