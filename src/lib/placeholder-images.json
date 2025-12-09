@@ -31,22 +31,10 @@
       "imageHint": "chickpea curry"
     },
     {
-      "id": "samosa",
-      "description": "A fried or baked pastry with a savory filling, such as spiced potatoes, onions, peas.",
-      "imageUrl": "https://images.unsplash.com/photo-1601050690594-716e1d18529d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxzYW1vc2F8ZW58MHx8fHwxNzY1MzA0NDg4fDA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "fried pastry"
-    },
-    {
       "id": "chicken-biryani",
       "description": "A savory chicken and rice dish that includes layers of chicken, rice, and aromatics that are steamed together.",
       "imageUrl": "https://images.unsplash.com/photo-1631515243349-e0cb75fb8d3a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxjaGlja2VuJTIwYmlyeWFuaXxlbnwwfHx8fDE3NjUzMDQ1NTB8MA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "chicken rice"
-    },
-    {
-      "id": "gulab-jamun",
-      "description": "An Indian dessert of fried dough balls that are soaked in a sweet, sticky sugar syrup.",
-      "imageUrl": "https://images.unsplash.com/photo-1625862194243-e3bs_3e5e2e_f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxndWxhYiUyMGphbXVufGVufDB8fHx8MTc2NTMwNDU5Nnww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "sweet dessert"
     }
   ]
 }
