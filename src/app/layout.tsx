@@ -21,8 +21,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={ptSans.variable} suppressHydrationWarning>
-      <body className="bg-background">
+    <html lang="en" className={ptSans.variable}>
+      <body className="bg-background" suppressHydrationWarning>
         <div className="relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-background shadow-2xl">
           <main className="flex-1 overflow-y-auto pb-20">{children}</main>
           <BottomNav />
