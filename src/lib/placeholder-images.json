@@ -1,3 +1,34 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "paneer-butter-masala",
+      "description": "A rich and creamy dish of paneer in a tomato, butter and cashew sauce.",
+      "imageUrl": "https://images.unsplash.com/photo-1589647363585-f4a7d3877b10?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxwYW5lZXIlMjBjdXJyeXxlbnwwfHx8fDE3NjUyNzAzMzZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "paneer curry"
+    },
+    {
+      "id": "aloo-gobi",
+      "description": "A simple North Indian dish made with potatoes, cauliflower, and Indian spices.",
+      "imageUrl": "https://images.unsplash.com/photo-1675861595435-1e3d00f8f2f5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxwb3RhdG8lMjBjYXVsaWZsb3dlcnxlbnwwfHx8fDE3NjUyNzAzMzZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "potato cauliflower"
+    },
+    {
+      "id": "masala-chai",
+      "description": "A fragrant, spiced tea that has become popular worldwide.",
+      "imageUrl": "https://images.unsplash.com/photo-1539122144704-71b13a5c0fc7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxzcGljZWQlMjB0ZWF8ZW58MHx8fHwxNzY1MjcwMzM2fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "spiced tea"
+    },
+    {
+      "id": "dal-makhani",
+      "description": "A classic Indian dish made with whole black lentils, red kidney beans, butter and cream.",
+      "imageUrl": "https://images.unsplash.com/photo-1573024843985-5dabfd7ec1cd?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8bGVudGlsJTIwc291cHxlbnwwfHx8fDE3NjUyMzI1NzR8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "lentil soup"
+    },
+    {
+      "id": "chole-bhature",
+      "description": "A combination of chana masala and bhatura/puri, a fried bread made from maida.",
+      "imageUrl": "https://images.unsplash.com/photo-1612700722193-f0410adb8949?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxjaGlja3BlYSUyMGN1cnJ5fGVufDB8fHx8MTc2NTE1OTcxMHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "chickpea curry"
+    }
+  ]
 }
