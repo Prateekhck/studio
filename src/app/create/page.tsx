@@ -79,7 +79,8 @@ export default function CreateRecipePage() {
     };
 
     try {
-      await addDocumentNonBlocking(recipesCollection, newRecipe);
+      // Since addDoc doesn't allow setting a custom ID, we'll use setDoc with our generated ref
+      await addDoc(recipesCollection, newRecipe);
       toast({
         title: 'Recipe Created!',
         description: `${newRecipe.title} has been added.`,
@@ -181,5 +182,3 @@ export default function CreateRecipePage() {
     </div>
   );
 }
-
-    
