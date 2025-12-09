@@ -1,23 +1,25 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, useFieldArray, SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useAuth, useFirestore, useUser } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { collection, doc, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { PlusCircle, Trash2, Loader2, LogIn } from 'lucide-react';
+import { PlusCircle, Trash2, Loader2, LogIn, Mic } from 'lucide-react';
 import Link from 'next/link';
+import { useSpeechToText } from '@/hooks/use-speech-to-text';
+import { cn } from '@/lib/utils';
 
 const recipeSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters long.'),
-  title_hindi: z.string().min(3, 'Hindi title must be at least 3 characters long.'),
+  title_hindi: z.string().min(1, 'Hindi title cannot be empty.'),
   ingredients: z.array(z.object({ value: z.string().min(1, 'Ingredient cannot be empty.') })).min(1, 'At least one ingredient is required.'),
   steps: z.array(z.object({ value: z.string().min(1, 'Step cannot be empty.') })).min(1, 'At least one step is required.'),
 });
@@ -30,8 +32,16 @@ export default function CreateRecipePage() {
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [activeDictationField, setActiveDictationField] = useState<string | null>(null);
 
-  const { register, control, handleSubmit, formState: { errors } } = useForm<RecipeFormValues>({
+  const {
+    isListening,
+    transcript,
+    startListening,
+    stopListening,
+  } = useSpeechToText();
+
+  const { register, control, handleSubmit, formState: { errors }, setValue, getValues } = useForm<RecipeFormValues>({
     resolver: zodResolver(recipeSchema),
     defaultValues: {
       title: '',
@@ -40,6 +50,26 @@ export default function CreateRecipePage() {
       steps: [{ value: '' }],
     },
   });
+
+  useEffect(() => {
+    if (!isListening && transcript && activeDictationField) {
+      const currentVal = getValues(activeDictationField as keyof RecipeFormValues) as string;
+      const newVal = currentVal ? `${currentVal} ${transcript}`.trim() : transcript;
+      setValue(activeDictationField as any, newVal, { shouldValidate: true });
+      setActiveDictationField(null);
+    }
+  }, [isListening, transcript, activeDictationField, setValue, getValues]);
+
+
+  const handleMicClick = (fieldName: string) => {
+    if (isListening) {
+      stopListening();
+      setActiveDictationField(null);
+    } else {
+      setActiveDictationField(fieldName);
+      startListening();
+    }
+  };
 
   const { fields: ingredientsFields, append: appendIngredient, remove: removeIngredient } = useFieldArray({
     control,
@@ -72,10 +102,10 @@ export default function CreateRecipePage() {
       title_hindi: data.title_hindi,
       ingredients: data.ingredients.map(i => i.value),
       steps: data.steps.map(s => s.value),
-      is_veg: true, // Defaulting to veg for now
-      image_id: 'masala-chai', // Defaulting to a placeholder image
+      is_veg: true, 
+      image_id: 'masala-chai',
       authorId: user.uid,
-      published: true, // Default to published
+      published: true, 
     };
 
     try {
@@ -91,6 +121,7 @@ export default function CreateRecipePage() {
         title: 'Uh oh! Something went wrong.',
         description: e.message || 'Could not create recipe.',
       });
+    } finally {
       setIsSubmitting(false);
     }
   };
@@ -120,22 +151,43 @@ export default function CreateRecipePage() {
     );
   }
 
+  const MicButton = ({ fieldName }: { fieldName: string }) => (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      onClick={() => handleMicClick(fieldName)}
+      className={cn(
+        'text-muted-foreground',
+        isListening && activeDictationField === fieldName && 'text-destructive animate-pulse'
+      )}
+    >
+      <Mic className="h-4 w-4" />
+    </Button>
+  );
+
   return (
     <div className="p-4">
       <header className="mb-6">
         <h1 className="font-headline text-3xl font-bold">Create a New Recipe</h1>
-        <p className="text-muted-foreground">Share your culinary creations with the world.</p>
+        <p className="text-muted-foreground">Share your culinary creations with the world. Tap the mic to use your voice.</p>
       </header>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
         <div className="space-y-2">
           <Label htmlFor="title">Recipe Title (English)</Label>
-          <Input id="title" {...register('title')} />
+          <div className="flex items-center gap-2">
+            <Input id="title" {...register('title')} />
+            <MicButton fieldName="title" />
+          </div>
           {errors.title && <p className="text-sm text-destructive">{errors.title.message}</p>}
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="title_hindi">Recipe Title (Hindi)</Label>
-          <Input id="title_hindi" {...register('title_hindi')} />
+           <div className="flex items-center gap-2">
+            <Input id="title_hindi" {...register('title_hindi')} />
+            <MicButton fieldName="title_hindi" />
+          </div>
           {errors.title_hindi && <p className="text-sm text-destructive">{errors.title_hindi.message}</p>}
         </div>
 
@@ -144,12 +196,13 @@ export default function CreateRecipePage() {
           {ingredientsFields.map((field, index) => (
             <div key={field.id} className="flex items-center gap-2">
               <Input {...register(`ingredients.${index}.value`)} placeholder={`Ingredient ${index + 1}`} />
+              <MicButton fieldName={`ingredients.${index}.value`} />
               <Button type="button" variant="ghost" size="icon" onClick={() => removeIngredient(index)}>
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
           ))}
-          {errors.ingredients && <p className="text-sm text-destructive">{errors.ingredients.message}</p>}
+           {errors.ingredients?.root && <p className="text-sm text-destructive">{errors.ingredients.root.message}</p>}
           <Button type="button" variant="outline" size="sm" onClick={() => appendIngredient({ value: '' })}>
             <PlusCircle className="mr-2 h-4 w-4" />
             Add Ingredient
@@ -161,12 +214,13 @@ export default function CreateRecipePage() {
           {stepsFields.map((field, index) => (
             <div key={field.id} className="flex items-center gap-2">
               <Textarea {...register(`steps.${index}.value`)} placeholder={`Step ${index + 1}`} />
+               <MicButton fieldName={`steps.${index}.value`} />
               <Button type="button" variant="ghost" size="icon" onClick={() => removeStep(index)}>
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
           ))}
-          {errors.steps && <p className="text-sm text-destructive">{errors.steps.message}</p>}
+          {errors.steps?.root && <p className="text-sm text-destructive">{errors.steps.root.message}</p>}
           <Button type="button" variant="outline" size="sm" onClick={() => appendStep({ value: '' })}>
             <PlusCircle className="mr-2 h-4 w-4" />
             Add Step
