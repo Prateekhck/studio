@@ -91,14 +91,20 @@ service cloud.firestore {
        * @description Rules for the recipes document. Recipes are public to read for all users, but can only be written by their designated author.
        * @path /recipes/{recipeId}
        * @allow (get) Any user, authenticated or not, reading a recipe. `request.auth` can be null.
-       * @allow (list) Any user can list recipes as long as they are querying for published recipes.
+       * @allow (list) Any user can list recipes as long as they are querying for published recipes, their own recipes, or specific recipe IDs.
        * @allow (update) The author can update their recipe, or any user can 'like' it.
        * @deny (update) A user attempting to modify a recipe they did not create. `request.auth.uid != resource.data.authorId`.
        * @principle Enforces document ownership for writes while allowing public read access. Validates relational integrity on create and update.
        */
       allow get: if resource.data.published == true || (resource.data.authorId != null && isOwner(resource.data.authorId));
-      // Allow listing if querying for published recipes. Also allows ordering by likeCount.
-      allow list: if request.query.where.get("published", false) == true && (request.query.orderBy.size() == 0 || request.query.orderBy.likeCount == "desc");
+      // Allow various types of list queries:
+      // 1. Listing public, published recipes (allows ordering for popularity)
+      // 2. Listing recipes by the author for the admin panel
+      // 3. Listing specific recipes by ID for the 'saved' page
+      allow list: if (request.query.where.get("published", false) == true) || 
+                     (isSignedIn() && request.query.where.get("authorId", "") == request.auth.uid) ||
+                     (request.query.where.get(field_path("__name__"), []) is list);
+
       allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
       allow update: if (isOwner(resource.data.authorId)) || (isSignedIn() && isLiking());
       allow delete: if isOwner(resource.data.authorId);
