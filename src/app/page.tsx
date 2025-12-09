@@ -1,7 +1,21 @@
+'use client';
+
 import RecipeCard from '@/components/recipe-card';
-import { recipes, type Recipe } from '@/lib/recipes';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { attachRecipeImage, type Recipe } from '@/lib/recipes';
+import { collection } from 'firebase/firestore';
 
 export default function Home() {
+  const firestore = useFirestore();
+  const recipesQuery = useMemoFirebase(
+    () => (firestore ? collection(firestore, 'recipes') : null),
+    [firestore]
+  );
+  const { data: recipesData, isLoading } = useCollection<Omit<Recipe, 'image'>>(recipesQuery);
+
+  const recipes = recipesData?.map(attachRecipeImage);
+
   return (
     <div className="p-4">
       <header className="mb-6">
@@ -9,7 +23,15 @@ export default function Home() {
         <p className="text-muted-foreground">Your Pocket Recipe Guide</p>
       </header>
       <div className="grid grid-cols-2 gap-4">
-        {recipes.map((recipe: Recipe) => (
+        {isLoading &&
+          Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="space-y-2">
+              <Skeleton className="h-32 w-full" />
+              <Skeleton className="h-6 w-3/4" />
+              <Skeleton className="h-8 w-full" />
+            </div>
+          ))}
+        {recipes?.map((recipe: Recipe) => (
           <RecipeCard key={recipe.id} recipe={recipe} />
         ))}
       </div>

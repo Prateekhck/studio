@@ -14,14 +14,13 @@
           "type": "string",
           "description": "Title of the recipe in English."
         },
-        "titleHindi": {
+        "title_hindi": {
           "type": "string",
           "description": "Title of the recipe in Hindi."
         },
-        "imageUrl": {
+        "image_id": {
           "type": "string",
-          "description": "URL of the image for the recipe.",
-          "format": "uri"
+          "description": "ID for the recipe's image from placeholder-images.json"
         },
         "ingredients": {
           "type": "array",
@@ -37,7 +36,7 @@
             "type": "string"
           }
         },
-        "isVeg": {
+        "is_veg": {
           "type": "boolean",
           "description": "Indicates whether the recipe is vegetarian."
         },
@@ -56,12 +55,11 @@
       "required": [
         "id",
         "title",
-        "titleHindi",
-        "imageUrl",
+        "title_hindi",
+        "image_id",
         "ingredients",
         "steps",
-        "isVeg",
-        "authorId"
+        "is_veg"
       ]
     },
     "Author": {
