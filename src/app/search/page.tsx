@@ -2,12 +2,25 @@
 
 import { useState, useMemo } from 'react';
 import { Search } from 'lucide-react';
-import { recipes, type Recipe } from '@/lib/recipes';
+import { attachRecipeImage, type Recipe } from '@/lib/recipes';
 import RecipeCard from '@/components/recipe-card';
 import { Input } from '@/components/ui/input';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function SearchPage() {
   const [query, setQuery] = useState('');
+  const firestore = useFirestore();
+  const recipesQuery = useMemoFirebase(
+    () => (firestore ? collection(firestore, 'recipes') : null),
+    [firestore]
+  );
+  const { data: recipesData, isLoading } = useCollection<Omit<Recipe, 'image'>>(recipesQuery);
+
+  const recipes = useMemo(() => {
+    return recipesData?.map(attachRecipeImage) || [];
+  }, [recipesData]);
 
   const filteredRecipes = useMemo(() => {
     if (!query) {
@@ -19,7 +32,7 @@ export default function SearchPage() {
         recipe.title.toLowerCase().includes(lowerCaseQuery) ||
         recipe.title_hindi.toLowerCase().includes(lowerCaseQuery)
     );
-  }, [query]);
+  }, [query, recipes]);
 
   return (
     <div className="p-4">
@@ -40,18 +53,32 @@ export default function SearchPage() {
         />
       </div>
 
-      {filteredRecipes.length > 0 ? (
+      {isLoading && (
+        <div className="grid grid-cols-2 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="space-y-2">
+              <Skeleton className="h-32 w-full" />
+              <Skeleton className="h-6 w-3/4" />
+              <Skeleton className="h-8 w-full" />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {!isLoading && filteredRecipes.length > 0 ? (
         <div className="grid grid-cols-2 gap-4">
           {filteredRecipes.map((recipe: Recipe) => (
             <RecipeCard key={recipe.id} recipe={recipe} />
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center text-center pt-16">
-          <Search className="h-16 w-16 text-muted-foreground/50 mb-4" />
-          <h2 className="font-bold text-xl">No Recipes Found</h2>
-          <p className="text-muted-foreground">Try a different search term.</p>
-        </div>
+        !isLoading && (
+          <div className="flex flex-col items-center justify-center text-center pt-16">
+            <Search className="h-16 w-16 text-muted-foreground/50 mb-4" />
+            <h2 className="font-bold text-xl">No Recipes Found</h2>
+            <p className="text-muted-foreground">Try a different search term.</p>
+          </div>
+        )
       )}
     </div>
   );
