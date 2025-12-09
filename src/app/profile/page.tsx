@@ -1,60 +1,17 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { useAuth, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
-import { Loader2, LogIn, UserCircle } from 'lucide-react';
+import { Loader2, LogIn, UserCircle, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { seedDatabase } from '@/lib/seed-db';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { doc, setDoc } from 'firebase/firestore';
 
 export default function ProfilePage() {
   const auth = useAuth();
-  const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
-
-  const authorRef = useMemoFirebase(
-    () => (firestore && user ? doc(firestore, 'authors', user.uid) : null),
-    [firestore, user]
-  );
-  const { data: author, isLoading: isAuthorLoading } = useDoc(authorRef);
-
-  useEffect(() => {
-    if (user && !isAuthorLoading && !author && firestore) {
-      const setupAuthorAndSeed = async () => {
-        try {
-          // 1. Create author document
-          const newAuthor = {
-            id: user.uid,
-            name: user.displayName || 'Anonymous Chef',
-            bio: 'A passionate cook sharing my creations!',
-          };
-          await setDoc(authorRef!, newAuthor);
-
-          // 2. Seed database with recipes for this new author
-          await seedDatabase(user.uid);
-          
-          toast({
-            title: 'Welcome!',
-            description: 'Your profile is created and we\'ve added some starter recipes for you.',
-          });
-        } catch (e: any) {
-          console.error("Error setting up author and seeding DB:", e);
-          toast({
-            variant: 'destructive',
-            title: 'Setup Failed',
-            description: e.message || 'Could not initialize your account and recipes.',
-          });
-        }
-      };
-
-      setupAuthorAndSeed();
-    }
-  }, [user, isAuthorLoading, author, firestore, toast, authorRef]);
-
 
   const handleLogout = () => {
     if (auth) {
@@ -62,9 +19,24 @@ export default function ProfilePage() {
     }
   };
 
-  const isLoading = isUserLoading || isAuthorLoading;
+  const handleSeed = async () => {
+    if (!user) return;
+    try {
+      await seedDatabase(user.uid);
+      toast({
+        title: 'Database Seeded!',
+        description: 'Dummy recipes have been added to your account.',
+      });
+    } catch (e: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Seeding Failed',
+        description: e.message || 'Could not seed the database.',
+      });
+    }
+  };
 
-  if (isLoading) {
+  if (isUserLoading) {
     return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -103,7 +75,16 @@ export default function ProfilePage() {
           <p className="mb-8 max-w-xs text-sm text-muted-foreground">
             User ID: {user.uid}
           </p>
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 w-full max-w-xs">
+            <Button asChild>
+                <Link href="/admin">
+                    <Settings className="mr-2 h-4 w-4"/>
+                    Admin Panel
+                </Link>
+            </Button>
+            <Button variant="secondary" onClick={handleSeed}>
+              Seed Recipe Database
+            </Button>
             <Button variant="outline" onClick={handleLogout}>
               Log Out
             </Button>

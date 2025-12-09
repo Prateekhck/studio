@@ -52,6 +52,15 @@ service cloud.firestore {
     function isExistingOwner(userId) {
       return isOwner(userId) && resource != null;
     }
+
+    /**
+     * Validates that the only field being changed is the 'published' field.
+     * All other fields must remain the same.
+     */
+    function isTogglingPublishedFlag() {
+        let otherKeys = request.resource.data.keys().removeAll(['published']);
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['published']);
+    }
     
     /**
      * @description Rules for the users collection, which contains user-specific subcollections.
@@ -85,8 +94,7 @@ service cloud.firestore {
     match /authors/{authorId} {
       allow get: if isOwner(authorId);
       allow list: if false;
-      // Allow create if user is creating their own author doc.
-      allow create: if isOwner(authorId) && request.resource.data.id == authorId;
+      allow create: if isOwner(authorId);
       // Allow update on own doc, ensuring ID is not changed.
       allow update: if isExistingOwner(authorId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(authorId);
@@ -108,8 +116,7 @@ service cloud.firestore {
       allow get: if true;
       allow list: if true; // Note: Queries must filter by `published == true` on the client.
       allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      // Allow an owner to update their own recipe, which is needed for seeding.
-      allow update: if isExistingOwner(resource.data.authorId);
+      allow update: if isExistingOwner(resource.data.authorId) && isTogglingPublishedFlag();
       allow delete: if isExistingOwner(resource.data.authorId);
 
       /**
