@@ -4,13 +4,40 @@ import { useAuth, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Loader2, LogIn, UserCircle } from 'lucide-react';
 import Link from 'next/link';
+import { seedDatabase } from '@/lib/seed-db';
+import { useToast } from '@/hooks/use-toast';
 
 export default function ProfilePage() {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
+  const { toast } = useToast();
 
   const handleLogout = () => {
     auth.signOut();
+  };
+
+  const handleSeed = async () => {
+    if (!user) {
+      toast({
+        variant: 'destructive',
+        title: 'Authentication Error',
+        description: 'You must be logged in to seed the database.',
+      });
+      return;
+    }
+    try {
+      await seedDatabase(user.uid);
+      toast({
+        title: 'Database Seeded!',
+        description: 'The dummy recipes have been added to Firestore.',
+      });
+    } catch (e: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Seeding Failed',
+        description: e.message || 'Could not seed the database.',
+      });
+    }
   };
 
   if (isUserLoading) {
@@ -39,9 +66,14 @@ export default function ProfilePage() {
           <p className="mb-8 max-w-xs text-sm text-muted-foreground">
             User ID: {user.uid}
           </p>
-          <Button variant="outline" onClick={handleLogout}>
-            Log Out
-          </Button>
+          <div className="flex flex-col gap-4">
+            <Button variant="outline" onClick={handleLogout}>
+              Log Out
+            </Button>
+            <Button variant="secondary" onClick={handleSeed}>
+              Seed Recipe Database
+            </Button>
+          </div>
         </div>
       ) : (
         <div className="flex flex-col items-center justify-center pt-16 text-center">
