@@ -10,6 +10,7 @@
  * Key Security Decisions:
  * - Author profiles (/authors) are private. An author can only read and write their own profile document. Listing all authors is disallowed to protect user privacy.
  * - Recipes (/recipes) are public to read but can only be created, updated, or deleted by the author referenced in the recipe's `authorId` field.
+ * - Cooksnaps (/recipes/{recipeId}/cooksnaps) are public to read but can only be created by an authenticated user. Updates and deletes are disallowed for simplicity.
  * - Categories (/categories) are treated as global, read-only data. Writes are disallowed as this would typically be an admin-only function, which is not defined.
  *
  * Denormalization for Authorization:
@@ -65,18 +66,37 @@ service cloud.firestore {
     }
 
     /**
-     * @description Rules for the recipes collection. Recipes are public to read for all users, but can only be written by their designated author.
+     * @description Rules for the recipes collection and its subcollections.
      * @path /recipes/{recipeId}
-     * @allow (get) Any user, authenticated or not, reading a recipe. `request.auth` can be null.
-     * @deny (update) A user attempting to modify a recipe they did not create. `request.auth.uid != resource.data.authorId`.
-     * @principle Enforces document ownership for writes while allowing public read access. Validates relational integrity on create and update.
      */
     match /recipes/{recipeId} {
+      /**
+       * @description Rules for the recipes document. Recipes are public to read for all users, but can only be written by their designated author.
+       * @path /recipes/{recipeId}
+       * @allow (get) Any user, authenticated or not, reading a recipe. `request.auth` can be null.
+       * @deny (update) A user attempting to modify a recipe they did not create. `request.auth.uid != resource.data.authorId`.
+       * @principle Enforces document ownership for writes while allowing public read access. Validates relational integrity on create and update.
+       */
       allow get: if true;
       allow list: if true;
       allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
       allow update: if isExistingOwner(resource.data.authorId) && request.resource.data.authorId == resource.data.authorId;
       allow delete: if isExistingOwner(resource.data.authorId);
+
+      /**
+       * @description Rules for the cooksnaps subcollection. Cooksnaps are public to read, can be created by any authenticated user.
+       * @path /recipes/{recipeId}/cooksnaps/{cooksnapId}
+       * @allow (list) Any user can view cooksnaps for a recipe.
+       * @allow (create) Any authenticated user can add a cooksnap.
+       * @deny (update, delete) To keep the app simple, updating/deleting cooksnaps is disallowed.
+       */
+      match /cooksnaps/{cooksnapId} {
+        allow get: if true;
+        allow list: if true;
+        allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+        allow update: if false;
+        allow delete: if false;
+      }
     }
 
     /**
@@ -96,3 +116,4 @@ service cloud.firestore {
     }
   }
 }
+    

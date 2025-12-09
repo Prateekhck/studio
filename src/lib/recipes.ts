@@ -1,4 +1,6 @@
 import { findImage, type ImagePlaceholder } from './placeholder-images';
+import type { Timestamp } from 'firebase/firestore';
+
 
 export interface Recipe {
   id: string;
@@ -9,6 +11,17 @@ export interface Recipe {
   steps: string[];
   is_veg: boolean;
   image?: ImagePlaceholder;
+}
+
+export interface Cooksnap {
+    id: string;
+    recipeId: string;
+    imageUrl: string;
+    userId: string;
+    userDisplayName: string;
+    userPhotoUrl: string;
+    comment: string;
+    createdAt: Timestamp;
 }
 
 // This file now primarily defines the Recipe type and a helper function.
@@ -25,3 +38,5 @@ export function attachRecipeImage(recipe: Omit<Recipe, 'image'>): Recipe {
     image: findImage(recipe.image_id),
   };
 }
+
+    

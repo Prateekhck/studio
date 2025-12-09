@@ -9,19 +9,25 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import VegIndicator from '@/components/veg-indicator';
-import { ChefHat, Bookmark, BookmarkCheck, X, Loader2 } from 'lucide-react';
-import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { ChefHat, Bookmark, BookmarkCheck, X, Loader2, Camera } from 'lucide-react';
+import { useDoc, useFirestore, useMemoFirebase, useUser, useCollection } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
+import CooksnapDialog from '@/components/cooksnap-dialog';
+import CooksnapCard from '@/components/cooksnap-card';
+import { Separator } from '@/components/ui/separator';
+import type { Cooksnap } from '@/lib/recipes';
 
 export default function RecipeDetailPage() {
   const [isCookMode, setCookMode] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [savedRecipes, setSavedRecipes] = useLocalStorage<Recipe[]>('saved_recipes', []);
+  const [isCooksnapOpen, setCooksnapOpen] = useState(false);
   const { toast } = useToast();
   const params = useParams();
   const id = typeof params.id === 'string' ? params.id : '';
   const [isClient, setIsClient] = useState(false);
+  const { user } = useUser();
 
   useEffect(() => {
     setIsClient(true);
@@ -32,9 +38,15 @@ export default function RecipeDetailPage() {
     () => (firestore && id ? doc(firestore, 'recipes', id) : null),
     [firestore, id]
   );
-  const { data: recipeData, isLoading } = useDoc<Omit<Recipe, 'image'>>(recipeRef);
-
+  const { data: recipeData, isLoading: isRecipeLoading } = useDoc<Omit<Recipe, 'image'>>(recipeRef);
   const recipe = recipeData ? attachRecipeImage(recipeData) : null;
+  
+  const cooksnapsQuery = useMemoFirebase(
+    () => (firestore && id ? collection(firestore, `recipes/${id}/cooksnaps`) : null),
+    [firestore, id]
+  );
+  const { data: cooksnaps, isLoading: areCooksnapsLoading } = useCollection<Cooksnap>(cooksnapsQuery);
+
 
   useEffect(() => {
     if (recipe) {
@@ -42,8 +54,10 @@ export default function RecipeDetailPage() {
       setIsSaved(alreadySaved);
     }
   }, [recipe, savedRecipes]);
+  
+  const isLoading = isRecipeLoading || !isClient;
 
-  if (!isClient || isLoading) {
+  if (isLoading) {
     return (
         <div className="p-4 space-y-4">
             <Skeleton className="h-60 w-full" />
@@ -59,7 +73,7 @@ export default function RecipeDetailPage() {
     );
   }
 
-  if (!isLoading && !recipe) {
+  if (!isRecipeLoading && !recipe) {
     notFound();
   }
 
@@ -123,6 +137,19 @@ export default function RecipeDetailPage() {
             {isSaved ? 'Saved' : 'Save Offline'}
           </Button>
         </div>
+
+        <CooksnapDialog
+          recipeId={recipe.id}
+          recipeTitle={recipe.title}
+          open={isCooksnapOpen}
+          onOpenChange={setCooksnapOpen}
+        >
+            <Button size="lg" className="w-full mb-6" onClick={() => setCooksnapOpen(true)}>
+                <Camera className="mr-2 h-5 w-5" />
+                I Made This! (Post a Cooksnap)
+            </Button>
+        </CooksnapDialog>
+
       </div>
 
       <div className="px-4 pb-6">
@@ -140,6 +167,28 @@ export default function RecipeDetailPage() {
           ))}
         </ol>
       </div>
+
+      <Separator />
+
+      <div className="p-4">
+        <h2 className="font-headline text-2xl font-bold mb-4">Cooksnaps</h2>
+        {areCooksnapsLoading && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Skeleton className="h-48 w-full rounded-lg" />
+                <Skeleton className="h-48 w-full rounded-lg" />
+            </div>
+        )}
+        {!areCooksnapsLoading && cooksnaps && cooksnaps.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {cooksnaps.map((snap) => (
+              <CooksnapCard key={snap.id} cooksnap={snap} />
+            ))}
+          </div>
+        ) : (
+            !areCooksnapsLoading && <p className="text-muted-foreground">No one has posted a Cooksnap yet. Be the first!</p>
+        )}
+      </div>
+
     </>
   );
 
@@ -178,3 +227,5 @@ export default function RecipeDetailPage() {
     </>
   );
 }
+
+    
