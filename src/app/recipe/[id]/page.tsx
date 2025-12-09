@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import Image from 'next/image';
 import { getRecipeById, type Recipe } from '@/lib/recipes';
 import useLocalStorage from '@/hooks/use-local-storage';
@@ -11,13 +11,15 @@ import { cn } from '@/lib/utils';
 import VegIndicator from '@/components/veg-indicator';
 import { ChefHat, Bookmark, BookmarkCheck, X } from 'lucide-react';
 
-export default function RecipeDetailPage({ params }: { params: { id: string } }) {
+export default function RecipeDetailPage() {
   const [isCookMode, setCookMode] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [savedRecipes, setSavedRecipes] = useLocalStorage<Recipe[]>('saved_recipes', []);
   const { toast } = useToast();
+  const params = useParams();
+  const id = typeof params.id === 'string' ? params.id : '';
 
-  const recipe = getRecipeById(params.id);
+  const recipe = getRecipeById(id);
 
   useEffect(() => {
     if (recipe) {
