@@ -6,8 +6,7 @@ import { useForm, useFieldArray, SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth, useFirestore, useUser } from '@/firebase';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -79,8 +78,7 @@ export default function CreateRecipePage() {
     };
 
     try {
-      // Since addDoc doesn't allow setting a custom ID, we'll use setDoc with our generated ref
-      await addDoc(recipesCollection, newRecipe);
+      await setDoc(newRecipeRef, newRecipe);
       toast({
         title: 'Recipe Created!',
         description: `${newRecipe.title} has been added.`,
